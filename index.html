@@ -492,9 +492,9 @@ function renderTL(){
  <div class="track"><div class="bar ${status(b)}" style="left:${pct(f)}%;width:${Math.max(1,pct(t)-pct(f))}%" title="${win(b)}"></div><div class="now" style="left:${nowX}%"></div></div>`}).join('')+'</div>';
 }
 const UNITS=[
- {zone:'Climadiff',name:'Climadiff Millésime 250B',sub:'Single zone ageing cabinet · up to 248 bottles',groups:[{label:'',shelves:[
-  ['Shelf 1',13,'sliding · labels on show'],['Shelf 2',13,'sliding · labels on show'],['Shelf 3',13,'sliding · labels on show'],
-  ['Shelf 4',26,'sliding · head to tail'],['Shelf 5',26,'sliding · head to tail'],['Shelf 6',26,'sliding · head to tail'],['Base',131,'stacked']]}]},
+ {zone:'Climadiff',name:'Climadiff Millésime 250B',sub:'Single zone ageing cabinet · 248 bottles (Climadiff loading plan)',groups:[{label:'',shelves:[
+  ['Shelf 1',11,'top · one layer'],['Shelf 2',44,'stacked 4 layers'],['Shelf 3',44,'stacked 4 layers'],
+  ['Shelf 4',44,'stacked 4 layers'],['Shelf 5',44,'stacked 4 layers'],['Shelf 6',44,'stacked 4 layers'],['Base',17,'stacked']]}]},
  {zone:'Caple',name:'Caple Wi6132',sub:'Under-counter · two temperature zones',steel:true,groups:[
   {label:'Upper zone · whites and sparkling',shelves:[['Shelf 1',8,'sliding'],['Shelf 2',8,'sliding']]},
   {label:'Lower zone · reds',shelves:[['Shelf 3',8,'sliding'],['Shelf 4',8,'sliding'],['Shelf 5',8,'sliding'],['Base',6,'stacked']]}]}];
@@ -731,7 +731,7 @@ function renderSync(){
   :S.syncState==='syncing'?'Syncing…'
   :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
   :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
- $('syncInfo').textContent='(App version 9) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+ $('syncInfo').textContent='(App version 10) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
   :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.');
  $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';$('pwForm').style.display=on?'':'none';
 }
