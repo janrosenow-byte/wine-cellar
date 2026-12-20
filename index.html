@@ -39,6 +39,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pri{background:var(--gold);border-color:var(--gold);color:#2a0b14}
 header .ghost{background:transparent;color:#fbeff2;border-color:#ffffff55}
 .sm{min-height:36px;padding:0 10px;font-size:14px}
+.syncst{font-size:13px;color:#e8c9d2;margin:6px 0 0}.syncst b{color:var(--gold);font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:#ffffff22;margin-top:26px;border-radius:14px 14px 0 0;overflow:hidden}
 .stat{background:#4a0b1e;padding:16px 18px}
 .stat b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Fraunces,Georgia,serif}
@@ -89,7 +90,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .br .sub{grid-column:2/4;font-size:13px;color:var(--mute);margin-top:-4px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 40px}
 .mkt{font-weight:600;font-size:16px}
-.rate{font-size:13px;color:var(--mute)}
+.rate{font-size:13px;color:var(--mute);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--claret2);color:#fff;white-space:nowrap}
+.chip.vv{background:#a8173a}.chip.ct{background:var(--ink);color:var(--bg)}
 .rate b{color:var(--ink);font-weight:600}
 .spot{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .spot b{font-weight:600}
@@ -121,6 +124,7 @@ a{color:var(--claret2)}
    <div>
     <h1>Wine cellar</h1>
     <p id="sub">Every bottle, where it sits, when to open it and what it is worth today in UK duty-paid terms.</p>
+    <p id="syncSt" class="syncst"></p>
    </div>
    <div class="acts">
     <button class="pri" id="addBtn" type="button">+ Add wine</button>
@@ -201,6 +205,17 @@ a{color:var(--claret2)}
   </form>
   <div class="calc" style="max-width:720px;margin-top:18px" id="howto"></div>
   <p class="note" style="max-width:720px">Default duty is the HMRC rate for still and sparkling wine of 8.5–22% ABV from 1 February 2026 (£30.62/lpa). Rates usually rise each February: update the figure here when they do.</p>
+  <h3 style="font-size:22px;margin:28px 0 8px">Sync between devices</h3>
+  <div id="syncBox" style="max-width:720px">
+   <p class="note" id="syncInfo" style="margin-top:0"></p>
+   <form id="authForm" class="grid" style="display:none">
+    <label>Email<input id="sb-email" type="email" autocomplete="username"></label>
+    <label>Password<input id="sb-pass" type="password" autocomplete="current-password"></label>
+    <div class="row span2"><button class="pri" type="submit">Sign in</button><button type="button" id="sbSignup">Create account</button></div>
+   </form>
+   <div id="authOn" class="row" style="display:none"><button type="button" class="pri" id="sbSync">Sync now</button><button type="button" id="sbOut">Sign out</button></div>
+   <p class="note" id="authMsg"></p>
+  </div>
   <h3 style="font-size:22px;margin:28px 0 8px">Your data</h3>
   <p class="note" style="max-width:720px;margin-top:0">Everything is stored on this device only. Save a backup now and then (to iCloud Drive or Files) and use it to move the cellar to another device with Restore. <span id="lastBak"></span></p>
   <div class="row"><button type="button" data-act="backup">Save backup</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="restore">Restore / import</button><button type="button" data-act="wipe" style="color:var(--past)">Erase this device</button></div>
@@ -240,6 +255,7 @@ a{color:var(--claret2)}
  <div class="calc" id="edCalc" style="margin-top:10px"></div></fieldset>
  <div class="grid">
   <label class="span2">Critic scores<input id="f-ratings" placeholder="e.g. WA 94 · JS 96 · V 94"></label>
+  <label>Vivino rating (0–5)<input id="f-vivino" type="number" step="0.1" min="0" max="5"><input id="f-vivinoN" type="hidden"></label>
   <label>CellarTracker score<input id="f-ct" type="number" step="0.1" min="50" max="100"></label>
   <div style="display:flex;align-items:end"><a class="btn" id="ctLink" href="https://www.cellartracker.com/" target="_blank" rel="noopener">CellarTracker ↗</a></div>
   <label>My score<input id="f-score" placeholder="e.g. 17/20"></label>
@@ -271,6 +287,7 @@ a{color:var(--claret2)}
 <datalist id="zones"></datalist>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -289,15 +306,18 @@ const BASES=[['ib','In bond (ex duty & VAT)'],['dp','Duty paid, ex VAT'],['inc',
 const ST={past:'Past window',soon:'Drink soon',ready:'Ready',young:'Hold',unknown:'No window'};
 const RANK={past:0,soon:1,ready:2,young:3,unknown:4};
 
-const S={bottles:[],drunk:[],set:{duty:30.62,vat:20,soon:1,stale:6},lastBackup:'',storeOk:true,editing:null,drinking:null};
+const S={bottles:[],drunk:[],set:{duty:30.62,vat:20,soon:1,stale:6},lastBackup:'',storeOk:true,editing:null,drinking:null,
+ meta:{lastPull:'',lastSync:'',dirty:{},tomb:{}},syncState:'off',syncErr:''};
 const KEY='wine-cellar-v1';
-function persist(){
- try{localStorage.setItem(KEY,JSON.stringify({bottles:S.bottles,drunk:S.drunk,set:S.set,lastBackup:S.lastBackup}));S.storeOk=true}
+function persistLocal(){
+ try{localStorage.setItem(KEY,JSON.stringify({bottles:S.bottles,drunk:S.drunk,set:S.set,lastBackup:S.lastBackup,meta:S.meta}));S.storeOk=true}
  catch(e){S.storeOk=false}
 }
+function persist(){persistLocal();schedulePush()}
+const dirty=(kind,id)=>{S.meta.dirty[kind+':'+id]=Date.now()};
 function load(){
  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(d){S.bottles=d.bottles||[];S.drunk=d.drunk||[];S.set={...S.set,...(d.set||{})};S.lastBackup=d.lastBackup||''}
+  if(d){S.bottles=d.bottles||[];S.drunk=d.drunk||[];S.set={...S.set,...(d.set||{})};S.lastBackup=d.lastBackup||'';S.meta={...S.meta,...(d.meta||{})}}
   localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test');S.storeOk=true}
  catch{S.storeOk=false}
 }
@@ -333,9 +353,10 @@ function wsUrl(b){
 function ctUrl(b){const q=`${name(b).replace(/\([^)]*\)/g,' ')} ${b.vintage||''}`.replace(/\s+/g,' ').trim();return 'https://www.cellartracker.com/list.asp?Table=List&szSearch='+encodeURIComponent(q)}
 function avgScore(b){const n=String(b.ratings||'').match(/\b(\d{2,3})(?:\+)?(?:\s*[–-]\s*(\d{2,3}))?/g)||[];
  const v=n.map(s=>{const m=s.match(/\d{2,3}/g).map(Number).filter(x=>x>=70&&x<=100);return m.length?m.reduce((a,c)=>a+c,0)/m.length:null}).filter(x=>x!=null);
- if(+b.ct)v.push(+b.ct);return v.length?v.reduce((a,c)=>a+c,0)/v.length:null}
-function rateHtml(b){const a=avgScore(b);if(!b.ratings&&!+b.ct)return'';
- return `<div class="rate">${a!=null?`<b>${a.toFixed(0)} avg</b> · `:''}${esc(b.ratings||'')}${+b.ct?`${b.ratings?' · ':''}CT ${esc(b.ct)}`:''}</div>`}
+ return v.length?v.reduce((a,c)=>a+c,0)/v.length:(+b.ct||(+b.vivino?+b.vivino*20:null))}
+function rateHtml(b){const a=avgScore({ratings:b.ratings});
+ if(!b.ratings&&!+b.ct&&!+b.vivino)return '<div class="rate">No published scores found</div>';
+ return `<div class="rate">${a!=null?`<span class="chip" title="Average of critic scores">Critics ${a.toFixed(0)}</span>`:''}${+b.vivino?`<span class="chip vv" title="Vivino community average${b.vivinoN?' from '+esc(b.vivinoN)+' ratings':''}">Vivino ${(+b.vivino).toFixed(1)}★</span>`:''}${+b.ct?`<span class="chip ct" title="CellarTracker community score">CT ${esc(b.ct)}</span>`:''}${b.ratings?`<span>${esc(b.ratings)}</span>`:''}</div>`}
 function mktHtml(b){const m=mktV(b);
  if(m==null)return `<span class="meta">No price yet</span><div><button class="sm" type="button" data-act="edit" data-id="${esc(b.id)}">Add price</button></div>`;
  return `<span class="mkt">${money(m)}</span>${isStale(b)?'<div class="stale">check price</div>':''}${b.priceNote?`<div class="meta" style="font-size:12px">${esc(b.priceNote)}</div>`:''}`}
@@ -379,7 +400,7 @@ function renderBanner(){
  const lb=parseD(S.lastBackup),age=lb?Math.floor((now-lb)/864e5):null;
  if(!S.storeOk)h=`<div class="banner"><span>This browser isn't letting the app save data, so changes will be lost when you close it. Use Save backup before closing.</span></div>`;
  else if(!S.bottles.length)h=`<div class="banner"><span>Your cellar is empty on this device. Add a wine, or restore a backup file to bring your cellar over.</span><button class="sm" type="button" data-act="restore">Restore backup</button></div>`;
- else if(age==null||age>30)h=`<div class="banner"><span>${age==null?'No backup saved from this device yet.':`Last backup was ${age} days ago.`} Data lives only on this device.</span><button class="sm" type="button" data-act="backup">Save backup</button></div>`;
+ else if(!session&&(age==null||age>30))h=`<div class="banner"><span>${age==null?'No backup saved from this device yet.':`Last backup was ${age} days ago.`} Data lives only on this device.</span><button class="sm" type="button" data-act="backup">Save backup</button></div>`;
  else if(S.bottles.some(b=>b.sample))h=`<div class="banner"><span>Some wines here are sample entries to show how it works.</span><button class="sm" type="button" data-act="clearSamples">Remove sample wines</button></div>`;
  $('banner').innerHTML=h;
 }
@@ -497,10 +518,10 @@ function toast(msg,undo){$('toastMsg').textContent=msg;$('toastUndo').style.disp
 /* ---------- persistence ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clean=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined));
-function saveB(b,quiet){b=clean(b);const i=S.bottles.findIndex(x=>x.id===b.id);if(i<0)S.bottles.push(b);else S.bottles[i]=b;if(!quiet){persist();render()}}
-function delB(id){S.bottles=S.bottles.filter(b=>b.id!==id);persist();render()}
-function saveD(d){S.drunk=S.drunk.filter(x=>x.id!==d.id).concat(clean(d));persist();render()}
-function delD(id){S.drunk=S.drunk.filter(x=>x.id!==id);persist();render()}
+function saveB(b,quiet){b={...clean(b),modified:Date.now()};dirty('bottle',b.id);delete S.meta.tomb['bottle:'+b.id];const i=S.bottles.findIndex(x=>x.id===b.id);if(i<0)S.bottles.push(b);else S.bottles[i]=b;if(!quiet){persist();render()}}
+function delB(id){S.bottles=S.bottles.filter(b=>b.id!==id);S.meta.tomb['bottle:'+id]=Date.now();dirty('bottle',id);persist();render()}
+function saveD(d){d={...clean(d),modified:Date.now()};dirty('drunk',d.id);delete S.meta.tomb['drunk:'+d.id];S.drunk=S.drunk.filter(x=>x.id!==d.id).concat(d);persist();render()}
+function delD(id){S.drunk=S.drunk.filter(x=>x.id!==id);S.meta.tomb['drunk:'+id]=Date.now();dirty('drunk',id);persist();render()}
 
 /* ---------- files out ---------- */
 async function giveFile(name,text,type){
@@ -520,8 +541,8 @@ async function backup(){
 function csvText(){return [F.join(',')].concat(S.bottles.map(b=>F.map(k=>csvCell(b[k])).join(','))).join('\n')}
 
 /* ---------- editor ---------- */
-const F=['producer','wine','vintage','region','colour','size','abv','qty','from','to','zone','spot','paid','paidBasis','bought','merchant','market','marketBasis','marketDate','priceNote','ratings','ct','score','notes'];
-const NUM=['size','abv','qty','from','to','paid','market','ct'];
+const F=['producer','wine','vintage','region','colour','size','abv','qty','from','to','zone','spot','paid','paidBasis','bought','merchant','market','marketBasis','marketDate','priceNote','ratings','vivino','vivinoN','ct','score','notes'];
+const NUM=['size','abv','qty','from','to','paid','market','ct','vivino','vivinoN'];
 $('f-colour').innerHTML=COLOURS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 $('fc').innerHTML+=COLOURS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 for(const s of['f-paidBasis','f-marketBasis'])$(s).innerHTML=BASES.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('');
@@ -579,7 +600,7 @@ $('imForm').addEventListener('submit',async e=>{e.preventDefault();
   if(!Array.isArray(d.bottles)){$('imMsg').textContent='That file is not a cellar backup.';return}
   d.bottles.forEach(b=>b&&b.id&&saveB(b,true));
   const ids=new Set(S.drunk.map(x=>x.id));(d.drunk||[]).forEach(x=>{if(x&&x.id&&!ids.has(x.id))S.drunk.push(x)});
-  if(d.settings)S.set={...S.set,...d.settings};
+  if(d.settings){S.set={...S.set,...d.settings,modified:Date.now()};dirty('settings','main')}
   persist();render();$('im').close();$('imText').value='';$('imFile').value='';
   toast(`Restored ${d.bottles.length} wines and ${(d.drunk||[]).length} log entries`);return;
  }
@@ -597,7 +618,7 @@ $('bakBtn').onclick=backup;
 
 /* ---------- settings ---------- */
 $('setForm').addEventListener('submit',async e=>{e.preventDefault();
- S.set={duty:+$('s-duty').value||30.62,vat:+$('s-vat').value||0,soon:+$('s-soon').value||0,stale:+$('s-stale').value||6};
+ S.set={duty:+$('s-duty').value||30.62,vat:+$('s-vat').value||0,soon:+$('s-soon').value||0,stale:+$('s-stale').value||6,modified:Date.now()};dirty('settings','main');
  document.activeElement?.blur();persist();render();toast('Settings saved');
 });
 
@@ -609,14 +630,107 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   backup,
   csv:()=>giveFile(`Wine cellar ${today}.csv`,csvText(),'text/csv'),
   restore:()=>{$('imMsg').textContent='';$('im').showModal()},
-  wipe:()=>{if(!confirm('Erase every wine and log entry on this device? Save a backup first if you may want them back.'))return;
-   const old={b:S.bottles,d:S.drunk};S.bottles=[];S.drunk=[];persist();render();toast('Erased',()=>{S.bottles=old.b;S.drunk=old.d;persist();render()})}
+  wipe:async()=>{
+   if(session){if(!confirm('Sign out and remove the cellar from this device? Your synced cellar stays in your account.'))return;
+    await signOutLocal(true);toast('Signed out and cleared this device');return}
+   if(!confirm('Erase every wine and log entry on this device? Save a backup first if you may want them back.'))return;
+   const old={b:S.bottles,d:S.drunk};S.bottles=[];S.drunk=[];persistLocal();render();toast('Erased',()=>{S.bottles=old.b;S.drunk=old.d;persistLocal();render()})}
  })[t.dataset.act]?.()});
 $('addBtn').onclick=()=>openEd(null);
 for(const id of['q','fc','fz','fs','so','done'])$(id).addEventListener('input',renderCellar);
 
+/* ---------- cloud sync (Supabase) ---------- */
+// Project URL and publishable (anon) key. Safe to publish: row-level security limits every row to its owner.
+const SB_URL='';
+const SB_KEY='';
+let sb=null,session=null,pushT=null,syncing=false,again=false;
+const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
+function renderSync(){
+ const st=$('syncSt'),on=!!session;
+ st.innerHTML=!sb?'':!on?'Not syncing. <b>Sign in under Settings</b> to sync with your other devices.'
+  :S.syncState==='syncing'?'Syncing…'
+  :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
+  :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
+ $('syncInfo').textContent=!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+  :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.';
+ $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';
+}
+function schedulePush(){if(!session)return;clearTimeout(pushT);pushT=setTimeout(sync,1200)}
+function applyRemote(r){
+ const key=r.kind+':'+r.id,rm=+(r.data?.modified)||0;
+ if(r.kind==='settings'){if(S.meta.dirty[key]&&(+S.set.modified||0)>rm)return;S.set={...S.set,...r.data};delete S.meta.dirty[key];return}
+ const arr=r.kind==='bottle'?'bottles':r.kind==='drunk'?'drunk':null;if(!arr)return;
+ const i=S[arr].findIndex(x=>x.id===r.id),loc=i>=0?S[arr][i]:null,lm=loc?(+loc.modified||0):(+S.meta.tomb[key]||0);
+ if(S.meta.dirty[key]&&lm>rm)return;
+ if(r.deleted){if(i>=0&&lm<=rm)S[arr].splice(i,1)}
+ else if(lm<=rm){const v={...r.data,id:r.id};if(i>=0)S[arr][i]=v;else S[arr].push(v);delete S.meta.tomb[key]}
+ if(lm<=rm)delete S.meta.dirty[key];
+}
+async function pull(){
+ const full=!S.meta.lastPull,seen=new Set();
+ for(;;){
+  let q=sb.from('cellar').select('kind,id,data,deleted,updated_at').order('updated_at',{ascending:true}).limit(1000);
+  if(S.meta.lastPull)q=q.gt('updated_at',new Date(new Date(S.meta.lastPull)-120000).toISOString());
+  const {data,error}=await q;if(error)throw error;
+  const before=S.meta.lastPull;
+  for(const r of data){seen.add(r.kind+':'+r.id);applyRemote(r);S.meta.lastPull=r.updated_at}
+  if(data.length<1000||S.meta.lastPull===before)break;
+ }
+ if(full){for(const b of S.bottles)if(!seen.has('bottle:'+b.id))dirty('bottle',b.id);
+  for(const d of S.drunk)if(!seen.has('drunk:'+d.id))dirty('drunk',d.id);
+  if(!seen.has('settings:main'))dirty('settings','main')}
+}
+async function push(){
+ const snap={...S.meta.dirty},keys=Object.keys(snap);if(!keys.length)return;
+ const uid=session.user.id;
+ const rows=keys.map(k=>{const [kind,...r]=k.split(':'),id=r.join(':');
+  if(kind==='settings')return{user_id:uid,kind,id:'main',data:S.set,deleted:false};
+  const it=(kind==='bottle'?S.bottles:S.drunk).find(x=>x.id===id);
+  return it?{user_id:uid,kind,id,data:it,deleted:false}:{user_id:uid,kind,id,data:{id,modified:+S.meta.tomb[k]||Date.now()},deleted:true}});
+ for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('cellar').upsert(rows.slice(i,i+200),{onConflict:'user_id,kind,id'});if(error)throw error}
+ for(const k of keys)if(S.meta.dirty[k]===snap[k]){delete S.meta.dirty[k];delete S.meta.tomb[k]}
+}
+async function sync(){
+ if(!sb||!session)return;if(syncing){again=true;return}
+ syncing=true;S.syncState='syncing';renderSync();
+ try{await pull();persistLocal();render();await push();S.syncState='ok';S.meta.lastSync=new Date().toISOString()}
+ catch(e){S.syncState='error';S.syncErr=e?.message||String(e)}
+ syncing=false;persistLocal();renderSync();
+ if(again){again=false;sync()}
+}
+async function signOutLocal(clear){
+ try{await sb?.auth.signOut()}catch{}
+ session=null;S.meta={lastPull:'',lastSync:'',dirty:{},tomb:{}};S.syncState='off';
+ if(clear){S.bottles=[];S.drunk=[]}
+ persistLocal();render();renderSync();
+}
+function initSync(){
+ if(!SB_URL||!SB_KEY||!window.supabase){renderSync();return}
+ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'wine-cellar-auth'}});
+ sb.auth.onAuthStateChange((ev,s)=>{const was=session?.user?.id;session=s;
+  if(s&&was&&was!==s.user.id){S.meta={lastPull:'',lastSync:'',dirty:{},tomb:{}}}
+  renderSync();render();if(s&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))setTimeout(sync,0)});
+ addEventListener('online',sync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ setInterval(()=>{if(!document.hidden)sync()},60000);
+ setInterval(renderSync,30000);
+ $('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authMsg').textContent='Signing in…';
+  const {error}=await sb.auth.signInWithPassword({email:$('sb-email').value.trim(),password:$('sb-pass').value});
+  $('sb-pass').value='';$('authMsg').textContent=error?error.message:'Signed in. Syncing your cellar…'});
+ $('sbSignup').onclick=async()=>{const email=$('sb-email').value.trim(),password=$('sb-pass').value;
+  if(!email||password.length<8){$('authMsg').textContent='Enter your email and a password of at least 8 characters.';return}
+  $('authMsg').textContent='Creating account…';
+  const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+  $('sb-pass').value='';
+  $('authMsg').textContent=error?error.message:data.session?'Account created and signed in.':'Account created. Open the confirmation email, then come back and sign in.'};
+ $('sbSync').onclick=()=>sync();
+ $('sbOut').onclick=async()=>{await signOutLocal(false);toast('Signed out. The cellar stays on this device.')};
+ renderSync();
+}
+
 load();
 route();
+initSync();
 addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
