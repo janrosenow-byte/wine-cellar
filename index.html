@@ -80,6 +80,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .axis span{position:absolute;transform:translateX(-50%)}
 .rack{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
 .rack i{width:18px;height:18px;border-radius:50%;border:2px solid #0004;box-shadow:inset 0 0 0 3px #0002}
+.bars{display:grid;gap:10px;max-width:900px}
+.br{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:15px}
+.br .tr{height:22px;background:var(--panel);border-radius:6px;overflow:hidden;display:flex}
+.br .tr i{display:block;height:100%;background:var(--claret2)}
+.br .tr i.v{background:var(--gold)}
+.br b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.br .sub{grid-column:2/4;font-size:13px;color:var(--mute);margin-top:-4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 40px}
+.mkt{font-weight:600;font-size:16px}
+.rate{font-size:13px;color:var(--mute)}
+.rate b{color:var(--ink);font-weight:600}
 .spot{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .spot b{font-weight:600}
 dialog{border:0;border-radius:16px;padding:0;width:min(760px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
@@ -121,7 +132,7 @@ a{color:var(--claret2)}
  </div>
 </header>
 <nav><div class="wrap" id="tabs">
- <a href="#next">Drink next</a><a href="#cellar">Cellar</a><a href="#windows">Drinking windows</a><a href="#locations">Locations</a><a href="#drunk">Drunk</a><a href="#settings">Settings</a>
+ <a href="#next">Drink next</a><a href="#cellar">Cellar</a><a href="#windows">Drinking windows</a><a href="#locations">Locations</a><a href="#mix">Analysis</a><a href="#drunk">Drunk</a><a href="#settings">Settings</a>
 </div></nav>
 <main class="wrap">
  <div id="banner"></div>
@@ -142,7 +153,7 @@ a{color:var(--claret2)}
    <select id="fc" aria-label="Colour"><option value="">All colours</option></select>
    <select id="fz" aria-label="Location"><option value="">All locations</option></select>
    <select id="fs" aria-label="Status"><option value="">Any status</option><option value="past">Past window</option><option value="soon">Drink soon</option><option value="ready">Ready</option><option value="young">Hold</option><option value="unknown">No window</option></select>
-   <select id="so" aria-label="Sort"><option value="urg">Sort: most urgent</option><option value="name">Sort: producer</option><option value="vin">Sort: vintage</option><option value="val">Sort: value</option><option value="gain">Sort: gain</option><option value="loc">Sort: location</option></select>
+   <select id="so" aria-label="Sort"><option value="urg">Sort: most urgent</option><option value="name">Sort: producer</option><option value="vin">Sort: vintage</option><option value="val">Sort: value</option><option value="gain">Sort: gain</option><option value="loc">Sort: location</option><option value="rate">Sort: critic score</option></select>
    <label style="flex-direction:row;display:flex;align-items:center;gap:6px;font-weight:500"><input id="done" type="checkbox" style="width:20px;min-height:20px"> Show finished</label>
   </div>
   <div class="scroll">
@@ -160,6 +171,17 @@ a{color:var(--claret2)}
   <h2>Where everything is</h2>
   <p class="lede">One circle per bottle, coloured by style. Group by zone (cellar, fridge) and spot (rack, row, shelf).</p>
   <div class="cards" id="locCards"></div>
+ </section>
+
+ <section data-v="mix">
+  <h2>What's in the cellar</h2>
+  <p class="lede" id="mixLede"></p>
+  <h3 style="font-size:22px;margin:8px 0 10px">When it's ready to drink</h3>
+  <div id="mixReady" class="bars"></div>
+  <div class="cols">
+   <div><h3 style="font-size:22px;margin:26px 0 10px">By region</h3><div id="mixRegion" class="bars"></div></div>
+   <div><h3 style="font-size:22px;margin:26px 0 10px">By country</h3><div id="mixCountry" class="bars"></div><h3 style="font-size:22px;margin:26px 0 10px">By style</h3><div id="mixStyle" class="bars"></div></div>
+  </div>
  </section>
 
  <section data-v="drunk">
@@ -209,14 +231,18 @@ a{color:var(--claret2)}
   <label>Paid price was<select id="f-paidBasis"></select></label>
   <label>Bought on<input id="f-bought" type="date"></label>
   <label>Merchant<input id="f-merchant"></label>
-  <label>Market (Wine-Searcher avg)<input id="f-market" type="number" step="0.01" min="0"></label>
+  <label>Market price<input id="f-market" type="number" step="0.01" min="0"></label>
   <label>Market price is<select id="f-marketBasis"></select></label>
   <label>Market price checked<input id="f-marketDate" type="date"></label>
-  <div style="display:flex;align-items:end"><a class="btn" id="wsLink" href="https://www.wine-searcher.com/" target="_blank" rel="noopener">Look up on Wine-Searcher ↗</a></div>
+  <label class="span2">Price source<input id="f-priceNote" placeholder="e.g. Hedonism, Dec 2026"></label>
+  <div style="display:flex;align-items:end"><a class="btn" id="wsLink" href="https://www.wine-searcher.com/" target="_blank" rel="noopener">Wine-Searcher ↗</a></div>
  </div>
  <div class="calc" id="edCalc" style="margin-top:10px"></div></fieldset>
  <div class="grid">
-  <label>Critic / my score<input id="f-score" placeholder="e.g. 94 Parker"></label>
+  <label class="span2">Critic scores<input id="f-ratings" placeholder="e.g. WA 94 · JS 96 · V 94"></label>
+  <label>CellarTracker score<input id="f-ct" type="number" step="0.1" min="50" max="100"></label>
+  <div style="display:flex;align-items:end"><a class="btn" id="ctLink" href="https://www.cellartracker.com/" target="_blank" rel="noopener">CellarTracker ↗</a></div>
+  <label>My score<input id="f-score" placeholder="e.g. 17/20"></label>
   <label class="span2">Notes<textarea id="f-notes" rows="2"></textarea></label>
  </div>
  <div class="end"><button type="button" id="edDel" class="sm" style="margin-right:auto;color:var(--past)">Delete</button><button type="button" id="edCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
@@ -304,6 +330,15 @@ function wsUrl(b){
  const v=/^\d{4}$/.test(String(b.vintage||'').trim())?'/'+String(b.vintage).trim():'';
  return t?`https://www.wine-searcher.com/find/${t}${v}/uk`:'https://www.wine-searcher.com/';
 }
+function ctUrl(b){const q=`${name(b).replace(/\([^)]*\)/g,' ')} ${b.vintage||''}`.replace(/\s+/g,' ').trim();return 'https://www.cellartracker.com/list.asp?Table=List&szSearch='+encodeURIComponent(q)}
+function avgScore(b){const n=String(b.ratings||'').match(/\b(\d{2,3})(?:\+)?(?:\s*[–-]\s*(\d{2,3}))?/g)||[];
+ const v=n.map(s=>{const m=s.match(/\d{2,3}/g).map(Number).filter(x=>x>=70&&x<=100);return m.length?m.reduce((a,c)=>a+c,0)/m.length:null}).filter(x=>x!=null);
+ if(+b.ct)v.push(+b.ct);return v.length?v.reduce((a,c)=>a+c,0)/v.length:null}
+function rateHtml(b){const a=avgScore(b);if(!b.ratings&&!+b.ct)return'';
+ return `<div class="rate">${a!=null?`<b>${a.toFixed(0)} avg</b> · `:''}${esc(b.ratings||'')}${+b.ct?`${b.ratings?' · ':''}CT ${esc(b.ct)}`:''}</div>`}
+function mktHtml(b){const m=mktV(b);
+ if(m==null)return `<span class="meta">No price yet</span><div><button class="sm" type="button" data-act="edit" data-id="${esc(b.id)}">Add price</button></div>`;
+ return `<span class="mkt">${money(m)}</span>${isStale(b)?'<div class="stale">check price</div>':''}${b.priceNote?`<div class="meta" style="font-size:12px">${esc(b.priceNote)}</div>`:''}`}
 const urg=(a,b)=>RANK[status(a)]-RANK[status(b)]||(+a.to||9999)-(+b.to||9999)||(+a.from||0)-(+b.from||0);
 const live=()=>S.bottles.filter(b=>(+b.qty||0)>0);
 
@@ -316,6 +351,7 @@ function render(){
  if(v==='windows')renderTL();
  if(v==='locations')renderLoc();
  if(v==='drunk')renderDrunk();
+ if(v==='mix')renderMix();
  if(v==='settings')renderSettings();
  const zs=[...new Set(S.bottles.map(b=>b.zone).filter(Boolean))].sort();
  $('zones').innerHTML=zs.map(z=>`<option value="${esc(z)}">`).join('');
@@ -352,7 +388,7 @@ function card(b){
  return `<div class="card"><div class="row"><span class="pill s-${s}">${ST[s]}</span><span class="meta">${win(b)}</span></div>
  <h3>${dot(b.colour)}${esc(full(b))}</h3>
  <div class="meta">${esc(b.region||'')}${b.region?' · ':''}${esc(loc(b))}</div>
- <div class="meta">${+b.qty} ${+b.qty===1?'bottle':'bottles'}${m!=null?' · '+money(m)+' each':''}</div>
+ <div class="meta">${+b.qty} ${+b.qty===1?'bottle':'bottles'}${m!=null?' · worth '+money(m)+' each':''}</div>${rateHtml(b)}
  <div class="row" style="margin-top:auto"><button class="sm pri" type="button" data-act="drink" data-id="${esc(b.id)}">Drink one</button><button class="sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button></div></div>`;
 }
 function renderNext(){
@@ -367,7 +403,7 @@ function filtered(){
   (!q||[b.producer,b.wine,b.region,b.vintage,b.notes,b.merchant,b.zone,b.spot].join(' ').toLowerCase().includes(q)));
  const so=$('so').value,gain=b=>{const m=mktV(b),p=paidV(b);return m!=null&&p!=null?(m-p)/p:-1e9};
  const f={urg,name:(a,b)=>name(a).localeCompare(name(b))||String(a.vintage).localeCompare(String(b.vintage)),vin:(a,b)=>String(a.vintage).localeCompare(String(b.vintage)),
-  val:(a,b)=>(mktV(b)||0)*(+b.qty)-(mktV(a)||0)*(+a.qty),gain:(a,b)=>gain(b)-gain(a),loc:(a,b)=>loc(a).localeCompare(loc(b))}[so];
+  val:(a,b)=>(mktV(b)||0)*(+b.qty)-(mktV(a)||0)*(+a.qty),gain:(a,b)=>gain(b)-gain(a),loc:(a,b)=>loc(a).localeCompare(loc(b)),rate:(a,b)=>(avgScore(b)||0)-(avgScore(a)||0)}[so];
  return L.sort(f);
 }
 function renderCellar(){
@@ -375,13 +411,30 @@ function renderCellar(){
  $('cellarLede').textContent=`${L.length} of ${S.bottles.length} wines shown. Prices are per bottle, converted to duty paid incl. VAT so purchase and market compare like for like.`;
  $('cbody').innerHTML=L.length?L.map(b=>{
   const s=status(b),m=mktV(b),p=paidV(b),g=m!=null&&p!=null?m-p:null;
-  return `<tr><td><span class="wn">${dot(b.colour)}${esc(full(b))}</span><div class="meta">${esc(b.region||'')}${b.score?' · '+esc(b.score):''}</div></td>
+  return `<tr><td><span class="wn">${dot(b.colour)}${esc(full(b))}</span><div class="meta">${esc(b.region||'')}${b.score?' · mine: '+esc(b.score):''}</div>${rateHtml(b)}</td>
   <td class="n">${+b.qty||0}</td><td><span class="pill s-${s}">${ST[s]}</span><div class="meta">${win(b)}</div></td>
   <td>${esc(loc(b))}</td><td class="n">${money(p)}</td>
-  <td class="n">${money(m)}${m!=null&&isStale(b)?'<div class="stale">check price</div>':''}<div><a class="meta" href="${esc(wsUrl(b))}" target="_blank" rel="noopener">Wine-Searcher ↗</a></div></td>
+  <td class="n">${mktHtml(b)}<div><a class="meta" style="font-size:12px" href="${esc(wsUrl(b))}" target="_blank" rel="noopener">Wine-Searcher ↗</a></div></td>
   <td class="n">${g==null?'–':`<span class="${g>=0?'up':'dn'}">${g>=0?'+':''}${Math.round(g/p*100)}%</span><div class="meta">${g>=0?'+':''}${gbp.format(g)}</div>`}</td>
   <td><div class="row" style="justify-content:flex-end">${+b.qty>0?`<button class="sm" type="button" data-act="drink" data-id="${esc(b.id)}">Drink</button>`:''}<button class="sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button></div></td></tr>`}).join('')
   :`<tr><td colspan="8"><div class="empty">No wines match.</div></td></tr>`;
+}
+function bars(el,rows,tot,totV){
+ $(el).innerHTML=rows.length?rows.map(r=>{const pc=tot?r.n/tot*100:0,pv=totV?r.v/totV*100:0;
+  return `<div class="br"><span>${r.dot||''}${esc(r.k)}</span><div class="tr" title="${pc.toFixed(0)}% of bottles"><i style="width:${pc}%"></i></div><b>${pc.toFixed(0)}% · ${r.n}</b>
+  ${totV?`<div class="sub">${r.v?money(r.v)+' · '+pv.toFixed(0)+'% of value':'no value yet'}${r.note?' · '+esc(r.note):''}</div>`:(r.note?`<div class="sub">${esc(r.note)}</div>`:'')}</div>`}).join(''):'<div class="empty">No bottles yet.</div>';
+}
+const valOf=b=>(mktV(b)??paidV(b)??0)*(+b.qty);
+function group(L,key){const G={};for(const b of L){const k=key(b)||'Unknown';(G[k]??={k,n:0,v:0,w:[]});G[k].n+=+b.qty;G[k].v+=valOf(b);G[k].w.push(b)}
+ return Object.values(G).sort((a,b)=>b.n-a.n||b.v-a.v)}
+function renderMix(){
+ const L=live(),tot=L.reduce((s,b)=>s+(+b.qty),0),totV=L.reduce((s,b)=>s+valOf(b),0);
+ $('mixLede').textContent=`${tot} bottles. Bars show share of bottles; the line beneath shows value (market price, or what you paid where no market price is known).`;
+ const B=[['Drinking now',b=>status(b)!=='young'&&status(b)!=='unknown'&&status(b)!=='past'],['Past window',b=>status(b)==='past'],['Ready in 1–2 years',b=>status(b)==='young'&&+b.from-Y<=2],['Ready in 3–5 years',b=>status(b)==='young'&&+b.from-Y>=3&&+b.from-Y<=5],['Ready in 6–10 years',b=>status(b)==='young'&&+b.from-Y>=6&&+b.from-Y<=10],['Ready in 10+ years',b=>status(b)==='young'&&+b.from-Y>10],['No drinking window',b=>status(b)==='unknown']];
+ bars('mixReady',B.map(([k,f])=>{const w=L.filter(f);return{k,n:w.reduce((s,b)=>s+(+b.qty),0),v:w.reduce((s,b)=>s+valOf(b),0),note:w.map(b=>`${b.producer} ${b.vintage}`).slice(0,4).join(', ')+(w.length>4?` +${w.length-4} more`:'')}}).filter(r=>r.n||/years/.test(r.k)),tot,totV);
+ bars('mixRegion',group(L,b=>String(b.region||'').split(',')[0].trim()),tot,totV);
+ bars('mixCountry',group(L,b=>{const p=String(b.region||'').split(',');return p[p.length-1].trim()}),tot,totV);
+ bars('mixStyle',group(L,b=>(CMAP[b.colour]||[])[1]).map(r=>({...r,dot:dot(r.w[0].colour)})),tot,totV);
 }
 function renderTL(){
  const L=live().filter(b=>b.from||b.to).sort((a,b)=>(+a.to||9999)-(+b.to||9999));
@@ -428,7 +481,7 @@ function renderSettings(){
 }
 
 /* ---------- routing ---------- */
-const VIEWS=['next','cellar','windows','locations','drunk','settings'];
+const VIEWS=['next','cellar','windows','locations','mix','drunk','settings'];
 const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'next'};
 function route(){const v=view();
  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
@@ -467,8 +520,8 @@ async function backup(){
 function csvText(){return [F.join(',')].concat(S.bottles.map(b=>F.map(k=>csvCell(b[k])).join(','))).join('\n')}
 
 /* ---------- editor ---------- */
-const F=['producer','wine','vintage','region','colour','size','abv','qty','from','to','zone','spot','paid','paidBasis','bought','merchant','market','marketBasis','marketDate','score','notes'];
-const NUM=['size','abv','qty','from','to','paid','market'];
+const F=['producer','wine','vintage','region','colour','size','abv','qty','from','to','zone','spot','paid','paidBasis','bought','merchant','market','marketBasis','marketDate','priceNote','ratings','ct','score','notes'];
+const NUM=['size','abv','qty','from','to','paid','market','ct'];
 $('f-colour').innerHTML=COLOURS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 $('fc').innerHTML+=COLOURS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 for(const s of['f-paidBasis','f-marketBasis'])$(s).innerHTML=BASES.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('');
@@ -481,7 +534,7 @@ function openEd(b){
 function readEd(){const o={};for(const k of F){const v=$('f-'+k).value.trim();o[k]=NUM.includes(k)?(v===''?null:+v):v}return o}
 function edCalc(){
  const o=readEd(),p=paidV(o),m=mktV(o);
- $('wsLink').href=wsUrl(o);
+ $('wsLink').href=wsUrl(o);$('ctLink').href=ctUrl(o);
  $('edCalc').innerHTML=`Duty on this bottle: <b>${gbp2.format(dutyPer(o))}</b>. Paid, duty paid incl. VAT: <b>${p==null?'–':gbp2.format(p)}</b>. Market, duty paid incl. VAT: <b>${m==null?'–':gbp2.format(m)}</b>${p!=null&&m!=null?` · <span class="${m>=p?'up':'dn'}">${m>=p?'+':''}${gbp2.format(m-p)} (${m>=p?'+':''}${((m-p)/p*100).toFixed(0)}%)</span>`:''}`;
 }
 $('edForm').addEventListener('input',edCalc);
@@ -520,6 +573,9 @@ $('imForm').addEventListener('submit',async e=>{e.preventDefault();
  const txt=$('imText').value.trim();
  if(txt.startsWith('{')){
   let d;try{d=JSON.parse(txt)}catch{$('imMsg').textContent='That backup file could not be read.';return}
+  if(d.updates&&typeof d.updates==='object'){let n=0;
+   for(const [id,f] of Object.entries(d.updates)){const b=S.bottles.find(x=>x.id===id);if(b&&f&&typeof f==='object'){saveB({...b,...f},true);n++}}
+   persist();render();$('im').close();$('imText').value='';$('imFile').value='';toast(`Updated ${n} wines`);return}
   if(!Array.isArray(d.bottles)){$('imMsg').textContent='That file is not a cellar backup.';return}
   d.bottles.forEach(b=>b&&b.id&&saveB(b,true));
   const ids=new Set(S.drunk.map(x=>x.id));(d.drunk||[]).forEach(x=>{if(x&&x.id&&!ids.has(x.id))S.drunk.push(x)});

@@ -1,5 +1,6 @@
-// Offline support: app files come from the cache, then refresh in the background.
-const CACHE = 'cellar-v1';
+// Offline support. The page itself: network first (so updates show at once), cache when offline.
+// Other files: cache first, refreshed in the background.
+const CACHE = 'cellar-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -8,13 +9,16 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(e.request, {ignoreSearch: true});
-    const net = fetch(e.request).then(r => {
-      if (r.ok && (r.type === 'basic' || r.type === 'cors')) c.put(e.request, r.clone());
-      return r;
-    }).catch(() => hit);
+    const keep = r => { if (r.ok && (r.type === 'basic' || r.type === 'cors')) c.put(req, r.clone()); return r; };
+    if (req.mode === 'navigate') {
+      try { return keep(await fetch(req)); }
+      catch { return (await c.match(req, {ignoreSearch: true})) || c.match('index.html'); }
+    }
+    const hit = await c.match(req, {ignoreSearch: true});
+    const net = fetch(req).then(keep).catch(() => hit);
     return hit || net;
   }));
 });
