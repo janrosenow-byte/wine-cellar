@@ -12,6 +12,9 @@ create table if not exists public.cellar (
 create index if not exists cellar_user_updated on public.cellar (user_id, updated_at);
 
 alter table public.cellar enable row level security;
+-- Only signed-in users reach the table through the API (and RLS limits them to their own rows).
+revoke all on public.cellar from anon;
+grant select, insert, update, delete on public.cellar to authenticated;
 drop policy if exists "owner only" on public.cellar;
 create policy "owner only" on public.cellar for all to authenticated
   using (user_id = (select auth.uid()))
