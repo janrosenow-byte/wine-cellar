@@ -211,9 +211,10 @@ a{color:var(--claret2)}
    <form id="authForm" class="grid" style="display:none">
     <label>Email<input id="sb-email" type="email" autocomplete="username"></label>
     <label>Password<input id="sb-pass" type="password" autocomplete="current-password"></label>
-    <div class="row span2"><button class="pri" type="submit">Sign in</button><button type="button" id="sbSignup">Create account</button></div>
+    <div class="row span2"><button class="pri" type="submit">Sign in</button><button type="button" id="sbSignup">Create account</button><button type="button" id="sbForgot">Forgot password</button></div>
    </form>
    <div id="authOn" class="row" style="display:none"><button type="button" class="pri" id="sbSync">Sync now</button><button type="button" id="sbOut">Sign out</button></div>
+   <form id="pwForm" class="row" style="display:none;margin-top:12px;align-items:flex-end"><label style="flex:1;min-width:200px">New password (at least 8 characters)<input id="sb-newpass" type="password" autocomplete="new-password"></label><button type="submit">Change password</button></form>
    <p class="note" id="authMsg"></p>
   </div>
   <h3 style="font-size:22px;margin:28px 0 8px">Your data</h3>
@@ -652,9 +653,9 @@ function renderSync(){
   :S.syncState==='syncing'?'Syncing…'
   :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
   :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
- $('syncInfo').textContent='(App version 7) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+ $('syncInfo').textContent='(App version 8) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
   :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.');
- $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';
+ $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';$('pwForm').style.display=on?'':'none';
 }
 function schedulePush(){if(!session)return;clearTimeout(pushT);pushT=setTimeout(sync,1200)}
 function applyRemote(r){
@@ -710,7 +711,9 @@ function initSync(){
  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'wine-cellar-auth'}});
  sb.auth.onAuthStateChange((ev,s)=>{const was=session?.user?.id;session=s;
   if(s&&was&&was!==s.user.id){S.meta={lastPull:'',lastSync:'',dirty:{},tomb:{}}}
-  renderSync();render();if(s&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))setTimeout(sync,0)});
+  renderSync();render();
+  if(ev==='PASSWORD_RECOVERY'){location.hash='settings';$('authMsg').textContent='Choose a new password below, then tap Change password.';setTimeout(()=>{$('pwForm').scrollIntoView({block:'center'});$('sb-newpass').focus()},300)}
+  if(s&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))setTimeout(sync,0)});
  addEventListener('online',sync);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
  setInterval(()=>{if(!document.hidden)sync()},60000);
@@ -725,6 +728,15 @@ function initSync(){
   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
   $('sb-pass').value='';
   $('authMsg').textContent=error?error.message:data.session?'Account created and signed in.':'Account created. Open the confirmation email, then come back and sign in.'};
+ $('sbForgot').onclick=async()=>{const email=$('sb-email').value.trim();
+  if(!email){$('authMsg').textContent='Type your email address first, then tap Forgot password.';return}
+  $('authMsg').textContent='Sending…';
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  $('authMsg').textContent=error?'Could not send: '+error.message:'Check your email for a reset link. Open it on this device, then choose a new password.'};
+ $('pwForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('sb-newpass').value;
+  if(password.length<8){$('authMsg').textContent='The new password needs at least 8 characters.';return}
+  $('authMsg').textContent='Saving…';const {error}=await sb.auth.updateUser({password});
+  $('sb-newpass').value='';$('authMsg').textContent=error?'Could not change password: '+error.message:'Password changed. Use the new password to sign in on your other devices.'});
  $('sbSync').onclick=()=>sync();
  $('sbOut').onclick=async()=>{await signOutLocal(false);toast('Signed out. The cellar stays on this device.')};
  renderSync();
