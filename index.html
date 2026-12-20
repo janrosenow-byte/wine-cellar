@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wine cellar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#5c0f26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cellar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#150a0e);--ink:light-dark(#21121a,#f4eaee);--mute:light-dark(#6e5a63,#b9a3ad);
+--panel:light-dark(#f8f1f3,#21131a);--line:light-dark(#e8dbe0,#3a2530);
+--claret:#5c0f26;--claret2:light-dark(#7d1b38,#b8456a);--gold:#e9b33c;--past:light-dark(#b3203f,#ff6b86);--ok:light-dark(#2f6b3f,#7fcf91)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+html{background:var(--claret)}
+header{background:var(--claret);color:#fbeff2;padding:max(28px,calc(env(safe-area-inset-top) + 12px)) 0 0}
+.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+main{padding-bottom:calc(60px + env(safe-area-inset-bottom))!important}
+body{min-height:100vh}
+header .top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(34px,5vw,50px)}
+header p{margin:6px 0 0;color:#e8c9d2;max-width:60ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--gold);border-color:var(--gold);color:#2a0b14}
+header .ghost{background:transparent;color:#fbeff2;border-color:#ffffff55}
+.sm{min-height:36px;padding:0 10px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:#ffffff22;margin-top:26px;border-radius:14px 14px 0 0;overflow:hidden}
+.stat{background:#4a0b1e;padding:16px 18px}
+.stat b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Fraunces,Georgia,serif}
+.stat span{font-size:13px;color:#e0b8c4}
+.stat.hot b{color:var(--gold)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:14px 14px;color:var(--mute);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--claret2)}
+main{padding:24px 0 60px}
+section[data-v]{display:none}section[data-v].on{display:block}
+h2{font-size:30px;margin:4px 0 6px}
+.lede{color:var(--mute);margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:20px}
+.meta{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.s-past{background:var(--past);color:#fff}.s-soon{background:var(--gold);color:#2a0b14}.s-ready{background:var(--claret2);color:#fff}.s-young{background:var(--line)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid #0003}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.filters input{flex:2 1 220px;width:auto}.filters select{flex:1 1 140px;width:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--ok);font-weight:600}.dn{color:var(--past);font-weight:600}
+.wn{font-weight:600}
+.stale{color:var(--gold);font-size:12px;font-weight:600}
+.tl{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:4px 12px;align-items:center}
+.tl .lab{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:22px;background:var(--panel);border-radius:6px}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--claret2)}
+.bar.past{background:var(--past)}.bar.soon{background:var(--gold)}.bar.young{background:var(--mute);opacity:.55}
+.now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.axis{position:relative;height:20px;font-size:12px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.rack{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.rack i{width:18px;height:18px;border-radius:50%;border:2px solid #0004;box-shadow:inset 0 0 0 3px #0002}
+.spot{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.spot b{font-weight:600}
+dialog{border:0;border-radius:16px;padding:0;width:min(760px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#1a050c99}
+dialog form{padding:20px;display:grid;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
+.span2{grid-column:span 2}@media(max-width:420px){.span2{grid-column:auto}}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0}
+legend{font-weight:600;padding:0 6px}
+.calc{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px}
+.end{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:none;gap:10px;align-items:center;z-index:20;max-width:92vw}
+.toast.on{display:flex}.toast button{min-height:36px;background:transparent;color:var(--gold);border-color:var(--gold)}
+.note{font-size:13px;color:var(--mute)}
+.empty{padding:30px;text-align:center;background:var(--panel);border-radius:14px;color:var(--mute)}
+.banner{background:var(--panel);border-left:4px solid var(--gold);padding:10px 14px;border-radius:8px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+a{color:var(--claret2)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.tl{grid-template-columns:minmax(0,120px) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Wine cellar</h1>
+    <p id="sub">Every bottle, where it sits, when to open it and what it is worth today in UK duty-paid terms.</p>
+   </div>
+   <div class="acts">
+    <button class="pri" id="addBtn" type="button">+ Add wine</button>
+    <button class="ghost" id="bakBtn" type="button">Save backup</button>
+    <button class="ghost" id="impBtn" type="button">Restore / import</button>
+   </div>
+  </div>
+  <div class="stats" id="stats"></div>
+ </div>
+</header>
+<nav><div class="wrap" id="tabs">
+ <a href="#next">Drink next</a><a href="#cellar">Cellar</a><a href="#windows">Drinking windows</a><a href="#locations">Locations</a><a href="#drunk">Drunk</a><a href="#settings">Settings</a>
+</div></nav>
+<main class="wrap">
+ <div id="banner"></div>
+
+ <section data-v="next">
+  <h2>Open these first</h2>
+  <p class="lede">Wines past their window or closing within the horizon set in Settings, most urgent first.</p>
+  <div class="cards" id="nextCards"></div>
+  <h3 style="font-size:22px;margin:28px 0 10px">Ready now</h3>
+  <div class="cards" id="readyCards"></div>
+ </section>
+
+ <section data-v="cellar">
+  <h2>Cellar</h2>
+  <p class="lede" id="cellarLede"></p>
+  <div class="filters">
+   <input id="q" type="search" placeholder="Search producer, wine, region, notes" aria-label="Search">
+   <select id="fc" aria-label="Colour"><option value="">All colours</option></select>
+   <select id="fz" aria-label="Location"><option value="">All locations</option></select>
+   <select id="fs" aria-label="Status"><option value="">Any status</option><option value="past">Past window</option><option value="soon">Drink soon</option><option value="ready">Ready</option><option value="young">Hold</option><option value="unknown">No window</option></select>
+   <select id="so" aria-label="Sort"><option value="urg">Sort: most urgent</option><option value="name">Sort: producer</option><option value="vin">Sort: vintage</option><option value="val">Sort: value</option><option value="gain">Sort: gain</option><option value="loc">Sort: location</option></select>
+   <label style="flex-direction:row;display:flex;align-items:center;gap:6px;font-weight:500"><input id="done" type="checkbox" style="width:20px;min-height:20px"> Show finished</label>
+  </div>
+  <div class="scroll">
+  <table class="stack" id="ctab"><thead><tr><th>Wine</th><th class="n">Qty</th><th>Window</th><th>Location</th><th class="n">Paid / btl</th><th class="n">Market / btl</th><th class="n">Gain</th><th></th></tr></thead><tbody id="cbody"></tbody></table>
+  </div>
+ </section>
+
+ <section data-v="windows">
+  <h2>Drinking windows</h2>
+  <p class="lede">Each bar runs from the first to the last good year. The line marks this year. Gold closes soon, red has passed, grey is still too young.</p>
+  <div id="tl"></div>
+ </section>
+
+ <section data-v="locations">
+  <h2>Where everything is</h2>
+  <p class="lede">One circle per bottle, coloured by style. Group by zone (cellar, fridge) and spot (rack, row, shelf).</p>
+  <div class="cards" id="locCards"></div>
+ </section>
+
+ <section data-v="drunk">
+  <h2>Drunk</h2>
+  <p class="lede" id="drunkLede"></p>
+  <div class="scroll"><table class="stack" id="dtab"><thead><tr><th>Date</th><th>Wine</th><th>Score</th><th>Notes</th><th class="n">Value</th><th></th></tr></thead><tbody id="dbody"></tbody></table></div>
+ </section>
+
+ <section data-v="settings">
+  <h2>Settings and how values are worked out</h2>
+  <form id="setForm" class="grid" style="max-width:720px">
+   <label>Wine duty, £ per litre of pure alcohol<input id="s-duty" type="number" step="0.01" min="0"></label>
+   <label>VAT, %<input id="s-vat" type="number" step="0.1" min="0"></label>
+   <label>"Drink soon" horizon, years<input id="s-soon" type="number" step="1" min="0" max="5"></label>
+   <label>Stale market price after, months<input id="s-stale" type="number" step="1" min="1"></label>
+   <div class="end span2" style="justify-content:flex-start"><button class="pri" type="submit">Save settings</button></div>
+  </form>
+  <div class="calc" style="max-width:720px;margin-top:18px" id="howto"></div>
+  <p class="note" style="max-width:720px">Default duty is the HMRC rate for still and sparkling wine of 8.5–22% ABV from 1 February 2026 (£30.62/lpa). Rates usually rise each February: update the figure here when they do.</p>
+  <h3 style="font-size:22px;margin:28px 0 8px">Your data</h3>
+  <p class="note" style="max-width:720px;margin-top:0">Everything is stored on this device only. Save a backup now and then (to iCloud Drive or Files) and use it to move the cellar to another device with Restore. <span id="lastBak"></span></p>
+  <div class="row"><button type="button" data-act="backup">Save backup</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="restore">Restore / import</button><button type="button" data-act="wipe" style="color:var(--past)">Erase this device</button></div>
+  <div style="margin-top:18px" id="sampleBox"></div>
+ </section>
+</main>
+
+<dialog id="ed"><form id="edForm" method="dialog">
+ <h2 id="edTitle" style="font-size:26px">Add wine</h2>
+ <div class="grid">
+  <label>Producer<input id="f-producer" required></label>
+  <label class="span2">Wine / cuvée<input id="f-wine"></label>
+  <label>Vintage<input id="f-vintage" placeholder="2016 or NV"></label>
+  <label>Region<input id="f-region"></label>
+  <label>Style<select id="f-colour"></select></label>
+  <label>Bottle size<select id="f-size"><option value="375">Half (37.5cl)</option><option value="750" selected>Bottle (75cl)</option><option value="1500">Magnum (1.5l)</option><option value="3000">Double magnum (3l)</option></select></label>
+  <label>ABV %<input id="f-abv" type="number" step="0.1" value="13.5"></label>
+  <label>Bottles<input id="f-qty" type="number" min="0" step="1" value="1"></label>
+ </div>
+ <fieldset><legend>Drinking window and location</legend><div class="grid">
+  <label>Drink from (year)<input id="f-from" type="number" step="1"></label>
+  <label>Drink by (year)<input id="f-to" type="number" step="1"></label>
+  <label>Zone<input id="f-zone" list="zones" placeholder="Cellar, Wine fridge…"></label>
+  <label class="span2">Spot<input id="f-spot" placeholder="Rack A, row 3 · Shelf 2"></label>
+ </div></fieldset>
+ <fieldset><legend>Prices per bottle (£)</legend><div class="grid">
+  <label>Paid<input id="f-paid" type="number" step="0.01" min="0"></label>
+  <label>Paid price was<select id="f-paidBasis"></select></label>
+  <label>Bought on<input id="f-bought" type="date"></label>
+  <label>Merchant<input id="f-merchant"></label>
+  <label>Market (Wine-Searcher avg)<input id="f-market" type="number" step="0.01" min="0"></label>
+  <label>Market price is<select id="f-marketBasis"></select></label>
+  <label>Market price checked<input id="f-marketDate" type="date"></label>
+  <div style="display:flex;align-items:end"><a class="btn" id="wsLink" href="https://www.wine-searcher.com/" target="_blank" rel="noopener">Look up on Wine-Searcher ↗</a></div>
+ </div>
+ <div class="calc" id="edCalc" style="margin-top:10px"></div></fieldset>
+ <div class="grid">
+  <label>Critic / my score<input id="f-score" placeholder="e.g. 94 Parker"></label>
+  <label class="span2">Notes<textarea id="f-notes" rows="2"></textarea></label>
+ </div>
+ <div class="end"><button type="button" id="edDel" class="sm" style="margin-right:auto;color:var(--past)">Delete</button><button type="button" id="edCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+</form></dialog>
+
+<dialog id="dr"><form id="drForm" method="dialog">
+ <h2 style="font-size:24px">Drink a bottle</h2>
+ <p id="drName" class="meta" style="margin:0"></p>
+ <div class="grid">
+  <label>Date<input id="d-date" type="date"></label>
+  <label>Score<input id="d-score" placeholder="e.g. 17/20, 4★"></label>
+  <label class="span2">Tasting note / occasion<textarea id="d-note" rows="3"></textarea></label>
+ </div>
+ <div class="end"><button type="button" id="drCancel">Cancel</button><button class="pri" type="submit">Log it</button></div>
+</form></dialog>
+
+<dialog id="im"><form id="imForm" method="dialog">
+ <h2 style="font-size:24px">Restore or import</h2>
+ <p class="note" style="margin:0"><b>Backup file (.json):</b> pick it below. Wines in the backup are added, or replace the same wine already here. <b>CSV:</b> pick a file or paste rows with a header line. Recognised columns: producer, wine, vintage, region, colour, size, abv, qty, from, to, zone, spot, paid, paidBasis, bought, merchant, market, marketBasis, marketDate, score, notes. Basis values: ib, dp (duty paid ex VAT) or inc (incl. duty and VAT). Or upload a .csv file.</p>
+ <input id="imFile" type="file" accept=".json,.csv,application/json,text/csv,text/plain">
+ <textarea id="imText" rows="8" placeholder="producer,wine,vintage,qty,from,to,zone,spot,paid,paidBasis&#10;Ch. Musar,,2015,3,2024,2040,Cellar,Rack C,32,inc"></textarea>
+ <p id="imMsg" class="note" style="margin:0"></p>
+ <div class="end"><button type="button" id="imCancel">Cancel</button><button class="pri" type="submit">Import</button></div>
+</form></dialog>
+
+<datalist id="zones"></datalist>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(),Y=now.getFullYear();
+const pad=n=>String(n).padStart(2,'0');
+const today=`${Y}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const parseD=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
+const gbp2=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',minimumFractionDigits:2,maximumFractionDigits:2});
+const money=v=>v==null?'–':gbp.format(v);
+
+const COLOURS=[['red','Red','#7a1630'],['white','White','#eadb8a'],['rose','Rosé','#f2a3b4'],['sparkling','Sparkling','#f6edc0'],['sweet','Sweet','#d8962a'],['fortified','Fortified','#3d0a18'],['orange','Orange','#d9782f']];
+const CMAP=Object.fromEntries(COLOURS.map(c=>[c[0],c]));
+const BASES=[['ib','In bond (ex duty & VAT)'],['dp','Duty paid, ex VAT'],['inc','Incl. duty & VAT']];
+const ST={past:'Past window',soon:'Drink soon',ready:'Ready',young:'Hold',unknown:'No window'};
+const RANK={past:0,soon:1,ready:2,young:3,unknown:4};
+
+const S={bottles:[],drunk:[],set:{duty:30.62,vat:20,soon:1,stale:6},lastBackup:'',storeOk:true,editing:null,drinking:null};
+const KEY='wine-cellar-v1';
+function persist(){
+ try{localStorage.setItem(KEY,JSON.stringify({bottles:S.bottles,drunk:S.drunk,set:S.set,lastBackup:S.lastBackup}));S.storeOk=true}
+ catch(e){S.storeOk=false}
+}
+function load(){
+ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(d){S.bottles=d.bottles||[];S.drunk=d.drunk||[];S.set={...S.set,...(d.set||{})};S.lastBackup=d.lastBackup||''}
+  localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test');S.storeOk=true}
+ catch{S.storeOk=false}
+}
+
+/* ---------- money maths ---------- */
+const dutyPer=b=>(+b.size||750)/1000*((+b.abv||13)/100)*S.set.duty;
+function incl(price,basis,b){
+ if(price===''||price==null||isNaN(+price))return null;
+ const p=+price,v=1+S.set.vat/100;
+ return basis==='ib'?(p+dutyPer(b))*v:basis==='dp'?p*v:p;
+}
+const paidV=b=>incl(b.paid,b.paidBasis||'inc',b);
+const mktV=b=>incl(b.market,b.marketBasis||'ib',b);
+function status(b){
+ const f=+b.from||0,t=+b.to||0;
+ if(!f&&!t)return'unknown';
+ if(t&&t<Y)return'past';
+ if(f&&f>Y)return'young';
+ if(t&&t<=Y+(+S.set.soon))return'soon';
+ return'ready';
+}
+const isStale=b=>{const d=parseD(b.marketDate);if(!d)return b.market!=null&&b.market!=='';const lim=new Date(now);lim.setMonth(lim.getMonth()-(+S.set.stale||6));return d<lim};
+const name=b=>[b.producer,b.wine].filter(Boolean).join(' ');
+const full=b=>`${name(b)} ${b.vintage||''}`.trim();
+const win=b=>b.from||b.to?`${b.from||'?'}–${b.to||'?'}`:'–';
+const loc=b=>[b.zone,b.spot].filter(Boolean).join(' · ')||'Unplaced';
+const dot=c=>`<i class="dot" style="background:${(CMAP[c]||CMAP.red)[2]}"></i>`;
+function wsUrl(b){
+ const t=name(b).replace(/\([^)]*\)/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,'+');
+ const v=/^\d{4}$/.test(String(b.vintage||'').trim())?'/'+String(b.vintage).trim():'';
+ return t?`https://www.wine-searcher.com/find/${t}${v}/uk`:'https://www.wine-searcher.com/';
+}
+const urg=(a,b)=>RANK[status(a)]-RANK[status(b)]||(+a.to||9999)-(+b.to||9999)||(+a.from||0)-(+b.from||0);
+const live=()=>S.bottles.filter(b=>(+b.qty||0)>0);
+
+/* ---------- render ---------- */
+function render(){
+ renderStats();renderBanner();
+ const v=view();
+ if(v==='next')renderNext();
+ if(v==='cellar')renderCellar();
+ if(v==='windows')renderTL();
+ if(v==='locations')renderLoc();
+ if(v==='drunk')renderDrunk();
+ if(v==='settings')renderSettings();
+ const zs=[...new Set(S.bottles.map(b=>b.zone).filter(Boolean))].sort();
+ $('zones').innerHTML=zs.map(z=>`<option value="${esc(z)}">`).join('');
+ const cur=$('fz').value;
+ $('fz').innerHTML='<option value="">All locations</option>'+zs.map(z=>`<option${z===cur?' selected':''}>${esc(z)}</option>`).join('');
+}
+function renderStats(){
+ const L=live();let n=0,val=0,paid=0,vp=0,pp=0,priced=0,soon=0;
+ for(const b of L){const q=+b.qty,m=mktV(b),p=paidV(b);n+=q;
+  if(m!=null){val+=q*m;priced+=q}
+  if(m!=null&&p!=null){vp+=q*m;pp+=q*p}
+  if(p!=null)paid+=q*p;
+  const s=status(b);if(s==='soon'||s==='past')soon+=q}
+ const g=pp?(vp-pp)/pp*100:null;
+ $('stats').innerHTML=[
+  [n,'bottles in '+L.length+' wines'],
+  [priced?money(val):'–',priced===n?'market value, duty paid':`market value (${priced} of ${n} priced)`],
+  [money(paid),'paid, duty paid'],
+  [g==null?'–':(g>=0?'+':'')+g.toFixed(0)+'%',g==null?'gain on priced bottles':`${money(vp-pp)} on priced bottles`],
+  [soon,'to drink soon or overdue',soon?'hot':'']
+ ].map(([b,s,c])=>`<div class="stat ${c||''}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+function renderBanner(){
+ let h='';
+ const lb=parseD(S.lastBackup),age=lb?Math.floor((now-lb)/864e5):null;
+ if(!S.storeOk)h=`<div class="banner"><span>This browser isn't letting the app save data, so changes will be lost when you close it. Use Save backup before closing.</span></div>`;
+ else if(!S.bottles.length)h=`<div class="banner"><span>Your cellar is empty on this device. Add a wine, or restore a backup file to bring your cellar over.</span><button class="sm" type="button" data-act="restore">Restore backup</button></div>`;
+ else if(age==null||age>30)h=`<div class="banner"><span>${age==null?'No backup saved from this device yet.':`Last backup was ${age} days ago.`} Data lives only on this device.</span><button class="sm" type="button" data-act="backup">Save backup</button></div>`;
+ else if(S.bottles.some(b=>b.sample))h=`<div class="banner"><span>Some wines here are sample entries to show how it works.</span><button class="sm" type="button" data-act="clearSamples">Remove sample wines</button></div>`;
+ $('banner').innerHTML=h;
+}
+function card(b){
+ const s=status(b),m=mktV(b);
+ return `<div class="card"><div class="row"><span class="pill s-${s}">${ST[s]}</span><span class="meta">${win(b)}</span></div>
+ <h3>${dot(b.colour)}${esc(full(b))}</h3>
+ <div class="meta">${esc(b.region||'')}${b.region?' · ':''}${esc(loc(b))}</div>
+ <div class="meta">${+b.qty} ${+b.qty===1?'bottle':'bottles'}${m!=null?' · '+money(m)+' each':''}</div>
+ <div class="row" style="margin-top:auto"><button class="sm pri" type="button" data-act="drink" data-id="${esc(b.id)}">Drink one</button><button class="sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button></div></div>`;
+}
+function renderNext(){
+ const L=live().sort(urg);
+ const a=L.filter(b=>['past','soon'].includes(status(b))),r=L.filter(b=>status(b)==='ready');
+ $('nextCards').innerHTML=a.length?a.map(card).join(''):`<div class="empty">Nothing urgent. ${L.length?'Everything is inside its window.':'Add a wine to get started.'}</div>`;
+ $('readyCards').innerHTML=r.length?r.map(card).join(''):`<div class="empty">No wines in their window yet.</div>`;
+}
+function filtered(){
+ const q=$('q').value.trim().toLowerCase(),fc=$('fc').value,fz=$('fz').value,fs=$('fs').value,done=$('done').checked;
+ let L=S.bottles.filter(b=>(done||(+b.qty||0)>0)&&(!fc||b.colour===fc)&&(!fz||b.zone===fz)&&(!fs||status(b)===fs)&&
+  (!q||[b.producer,b.wine,b.region,b.vintage,b.notes,b.merchant,b.zone,b.spot].join(' ').toLowerCase().includes(q)));
+ const so=$('so').value,gain=b=>{const m=mktV(b),p=paidV(b);return m!=null&&p!=null?(m-p)/p:-1e9};
+ const f={urg,name:(a,b)=>name(a).localeCompare(name(b))||String(a.vintage).localeCompare(String(b.vintage)),vin:(a,b)=>String(a.vintage).localeCompare(String(b.vintage)),
+  val:(a,b)=>(mktV(b)||0)*(+b.qty)-(mktV(a)||0)*(+a.qty),gain:(a,b)=>gain(b)-gain(a),loc:(a,b)=>loc(a).localeCompare(loc(b))}[so];
+ return L.sort(f);
+}
+function renderCellar(){
+ const L=filtered();
+ $('cellarLede').textContent=`${L.length} of ${S.bottles.length} wines shown. Prices are per bottle, converted to duty paid incl. VAT so purchase and market compare like for like.`;
+ $('cbody').innerHTML=L.length?L.map(b=>{
+  const s=status(b),m=mktV(b),p=paidV(b),g=m!=null&&p!=null?m-p:null;
+  return `<tr><td><span class="wn">${dot(b.colour)}${esc(full(b))}</span><div class="meta">${esc(b.region||'')}${b.score?' · '+esc(b.score):''}</div></td>
+  <td class="n">${+b.qty||0}</td><td><span class="pill s-${s}">${ST[s]}</span><div class="meta">${win(b)}</div></td>
+  <td>${esc(loc(b))}</td><td class="n">${money(p)}</td>
+  <td class="n">${money(m)}${m!=null&&isStale(b)?'<div class="stale">check price</div>':''}<div><a class="meta" href="${esc(wsUrl(b))}" target="_blank" rel="noopener">Wine-Searcher ↗</a></div></td>
+  <td class="n">${g==null?'–':`<span class="${g>=0?'up':'dn'}">${g>=0?'+':''}${Math.round(g/p*100)}%</span><div class="meta">${g>=0?'+':''}${gbp.format(g)}</div>`}</td>
+  <td><div class="row" style="justify-content:flex-end">${+b.qty>0?`<button class="sm" type="button" data-act="drink" data-id="${esc(b.id)}">Drink</button>`:''}<button class="sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button></div></td></tr>`}).join('')
+  :`<tr><td colspan="8"><div class="empty">No wines match.</div></td></tr>`;
+}
+function renderTL(){
+ const L=live().filter(b=>b.from||b.to).sort((a,b)=>(+a.to||9999)-(+b.to||9999));
+ if(!L.length){$('tl').innerHTML='<div class="empty">Add drinking windows to see them here.</div>';return}
+ let lo=Math.min(Y-1,...L.map(b=>+b.from||+b.to)),hi=Math.max(Y+2,...L.map(b=>+b.to||+b.from+10));
+ hi=Math.min(hi,Y+40)+1;lo=Math.floor(lo/5)*5;
+ const pct=y=>Math.max(0,Math.min(100,(y-lo)/(hi-lo)*100));
+ const ticks=[];for(let y=Math.ceil(lo/5)*5;y<=hi;y+=5)ticks.push(y);
+ const nowX=pct(Y+.5);
+ $('tl').innerHTML=`<div class="tl"><div></div><div class="axis">${ticks.map(y=>`<span style="left:${pct(y)}%">${y}</span>`).join('')}</div>`+
+ L.map(b=>{const f=+b.from||+b.to,t=(+b.to||+b.from)+1;return `<div class="lab" title="${esc(full(b))}">${dot(b.colour)}${esc(full(b))} <span class="meta">×${+b.qty}</span></div>
+ <div class="track"><div class="bar ${status(b)}" style="left:${pct(f)}%;width:${Math.max(1,pct(t)-pct(f))}%" title="${win(b)}"></div><div class="now" style="left:${nowX}%"></div></div>`}).join('')+'</div>';
+}
+function renderLoc(){
+ const L=live(),Z={};
+ for(const b of L){const z=b.zone||'Unplaced';(Z[z]??={}),(Z[z][b.spot||'—']??=[]).push(b)}
+ const zs=Object.keys(Z).sort();
+ $('locCards').innerHTML=zs.length?zs.map(z=>{
+  const all=Object.values(Z[z]).flat(),n=all.reduce((s,b)=>s+(+b.qty),0),v=all.reduce((s,b)=>s+(mktV(b)||0)*(+b.qty),0);
+  return `<div class="card"><h3>${esc(z)}</h3><div class="meta">${n} bottles · ${money(v)}</div>
+  <div class="rack">${all.flatMap(b=>Array(+b.qty).fill(`<i style="background:${(CMAP[b.colour]||CMAP.red)[2]}" title="${esc(full(b))}"></i>`)).join('')}</div>
+  ${Object.keys(Z[z]).sort().map(sp=>`<div class="spot"><b>${esc(sp)}</b><br>${Z[z][sp].sort(urg).map(b=>`${esc(full(b))} ×${+b.qty} <span class="pill s-${status(b)}" style="font-size:11px">${ST[status(b)]}</span>`).join('<br>')}</div>`).join('')}</div>`}).join('')
+  :'<div class="empty">No bottles yet.</div>';
+}
+function renderDrunk(){
+ const D=[...S.drunk].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const yr=D.filter(d=>String(d.date).startsWith(String(Y)));
+ $('drunkLede').textContent=`${D.length} bottles logged, ${yr.length} this year (${money(yr.reduce((s,d)=>s+(+d.value||0),0))} at market value).`;
+ $('dbody').innerHTML=D.length?D.map(d=>`<tr><td>${esc(d.date)}</td><td class="wn">${esc(d.label)}</td><td>${esc(d.score||'')}</td><td>${esc(d.note||'')}</td><td class="n">${d.value?money(+d.value):'–'}</td><td><button class="sm" type="button" data-act="undrink" data-id="${esc(d.id)}">Remove</button></td></tr>`).join('')
+ :`<tr><td colspan="6"><div class="empty">Nothing logged yet. Use “Drink one” on a wine.</div></td></tr>`;
+}
+function renderSettings(){
+ if(document.activeElement?.closest?.('#setForm')==null){
+  $('s-duty').value=S.set.duty;$('s-vat').value=S.set.vat;$('s-soon').value=S.set.soon;$('s-stale').value=S.set.stale;}
+ const ex={size:750,abv:13.5},d=dutyPer(ex),v=S.set.vat/100;
+ $('howto').innerHTML=`<b>Worked example: a 75cl bottle at 13.5% ABV</b><br>
+ Pure alcohol: 0.75 l × 13.5% = 0.101 l. Duty: 0.101 × ${gbp2.format(S.set.duty)} = <b>${gbp2.format(d)}</b> a bottle.<br>
+ An in-bond price of £40.00 becomes (£40.00 + ${gbp2.format(d)}) × ${(1+v).toFixed(2)} = <b>${gbp2.format((40+d)*(1+v))}</b> duty paid incl. VAT.<br>
+ A duty-paid ex-VAT price only has VAT added. An incl. VAT price is used as is.<br>
+ Every purchase and market price is converted this way, so the gain compares like with like. On Wine-Searcher, check whether the listed price is in bond or incl. tax and pick the matching basis.`;
+ $('lastBak').textContent=S.lastBackup?`Last backup from this device: ${S.lastBackup}.`:'No backup saved from this device yet.';
+ const ns=S.bottles.filter(b=>b.sample).length;
+ $('sampleBox').innerHTML=ns?`<button type="button" data-act="clearSamples">Remove ${ns} sample wines</button>`:'';
+}
+
+/* ---------- routing ---------- */
+const VIEWS=['next','cellar','windows','locations','drunk','settings'];
+const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'next'};
+function route(){const v=view();
+ document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ render();}
+addEventListener('hashchange',route);
+
+/* ---------- toast + undo ---------- */
+let tt;
+function toast(msg,undo){$('toastMsg').textContent=msg;$('toastUndo').style.display=undo?'':'none';$('toastUndo').onclick=()=>{undo&&undo();$('toast').classList.remove('on')};
+ $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),7000)}
+
+/* ---------- persistence ---------- */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clean=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined));
+function saveB(b,quiet){b=clean(b);const i=S.bottles.findIndex(x=>x.id===b.id);if(i<0)S.bottles.push(b);else S.bottles[i]=b;if(!quiet){persist();render()}}
+function delB(id){S.bottles=S.bottles.filter(b=>b.id!==id);persist();render()}
+function saveD(d){S.drunk=S.drunk.filter(x=>x.id!==d.id).concat(clean(d));persist();render()}
+function delD(id){S.drunk=S.drunk.filter(x=>x.id!==id);persist();render()}
+
+/* ---------- files out ---------- */
+async function giveFile(name,text,type){
+ const blob=new Blob([text],{type});
+ const file=new File([blob],name,{type});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file],title:name});return true}catch(e){if(e.name==='AbortError')return false}
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true;
+}
+async function backup(){
+ const data={app:'wine-cellar',version:1,exported:new Date().toISOString(),bottles:S.bottles,drunk:S.drunk,settings:S.set};
+ if(await giveFile(`Wine cellar backup ${today}.json`,JSON.stringify(data,null,1),'application/json')){
+  S.lastBackup=today;persist();render();toast('Backup saved')}
+}
+function csvText(){return [F.join(',')].concat(S.bottles.map(b=>F.map(k=>csvCell(b[k])).join(','))).join('\n')}
+
+/* ---------- editor ---------- */
+const F=['producer','wine','vintage','region','colour','size','abv','qty','from','to','zone','spot','paid','paidBasis','bought','merchant','market','marketBasis','marketDate','score','notes'];
+const NUM=['size','abv','qty','from','to','paid','market'];
+$('f-colour').innerHTML=COLOURS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('fc').innerHTML+=COLOURS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+for(const s of['f-paidBasis','f-marketBasis'])$(s).innerHTML=BASES.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('');
+function openEd(b){
+ S.editing=b?b.id:null;$('edTitle').textContent=b?'Edit wine':'Add wine';$('edDel').style.display=b?'':'none';
+ const d={colour:'red',size:750,abv:13.5,qty:1,paidBasis:'inc',marketBasis:'ib',bought:today,...(b||{})};
+ for(const k of F)$('f-'+k).value=d[k]??'';
+ edCalc();$('ed').showModal();
+}
+function readEd(){const o={};for(const k of F){const v=$('f-'+k).value.trim();o[k]=NUM.includes(k)?(v===''?null:+v):v}return o}
+function edCalc(){
+ const o=readEd(),p=paidV(o),m=mktV(o);
+ $('wsLink').href=wsUrl(o);
+ $('edCalc').innerHTML=`Duty on this bottle: <b>${gbp2.format(dutyPer(o))}</b>. Paid, duty paid incl. VAT: <b>${p==null?'–':gbp2.format(p)}</b>. Market, duty paid incl. VAT: <b>${m==null?'–':gbp2.format(m)}</b>${p!=null&&m!=null?` · <span class="${m>=p?'up':'dn'}">${m>=p?'+':''}${gbp2.format(m-p)} (${m>=p?'+':''}${((m-p)/p*100).toFixed(0)}%)</span>`:''}`;
+}
+$('edForm').addEventListener('input',edCalc);
+$('f-market').addEventListener('change',()=>{if(!$('f-marketDate').value||$('f-market').value)$('f-marketDate').value=today;edCalc()});
+$('edForm').addEventListener('submit',e=>{e.preventDefault();
+ const o=readEd();if(!o.producer){$('f-producer').focus();return}
+ const old=S.bottles.find(b=>b.id===S.editing);
+ const b={...(old||{}),...o,id:S.editing||uid(),updated:new Date().toISOString()};if(old)delete b.sample;
+ saveB(b);$('ed').close();toast(old?'Saved':'Added '+full(b),old?()=>saveB(old):()=>delB(b.id));
+});
+$('edCancel').onclick=()=>$('ed').close();
+$('edDel').onclick=()=>{const old=S.bottles.find(b=>b.id===S.editing);if(!old)return;$('ed').close();delB(old.id);toast('Deleted '+full(old),()=>saveB(old))};
+
+/* ---------- drink ---------- */
+function openDr(b){S.drinking=b.id;$('drName').textContent=`${full(b)} · ${loc(b)} · ${+b.qty} left`;$('d-date').value=today;$('d-score').value='';$('d-note').value='';$('dr').showModal()}
+$('drForm').addEventListener('submit',e=>{e.preventDefault();
+ const b=S.bottles.find(x=>x.id===S.drinking);if(!b)return;
+ const before={...b},after={...b,qty:Math.max(0,(+b.qty||0)-1)};
+ const d={id:uid(),wineId:b.id,label:full(b),date:$('d-date').value||today,score:$('d-score').value.trim(),note:$('d-note').value.trim(),value:mktV(b)!=null?Math.round(mktV(b)*100)/100:null,from:b.zone||''};
+ saveB(after);saveD(d);$('dr').close();
+ toast(`Logged ${full(b)}. ${after.qty} left.`,()=>{saveB(before);delD(d.id)});
+});
+$('drCancel').onclick=()=>$('dr').close();
+
+/* ---------- import / export ---------- */
+function parseCSV(t){const rows=[];let r=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}
+ if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+const csvCell=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+$('impBtn').onclick=()=>{$('imMsg').textContent='';$('im').showModal()};
+$('imCancel').onclick=()=>$('im').close();
+$('imFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('imText').value=await f.text()});
+$('imForm').addEventListener('submit',async e=>{e.preventDefault();
+ const txt=$('imText').value.trim();
+ if(txt.startsWith('{')){
+  let d;try{d=JSON.parse(txt)}catch{$('imMsg').textContent='That backup file could not be read.';return}
+  if(!Array.isArray(d.bottles)){$('imMsg').textContent='That file is not a cellar backup.';return}
+  d.bottles.forEach(b=>b&&b.id&&saveB(b,true));
+  const ids=new Set(S.drunk.map(x=>x.id));(d.drunk||[]).forEach(x=>{if(x&&x.id&&!ids.has(x.id))S.drunk.push(x)});
+  if(d.settings)S.set={...S.set,...d.settings};
+  persist();render();$('im').close();$('imText').value='';$('imFile').value='';
+  toast(`Restored ${d.bottles.length} wines and ${(d.drunk||[]).length} log entries`);return;
+ }
+ const rows=parseCSV(txt);if(rows.length<2){$('imMsg').textContent='Need a header row and at least one wine.';return}
+ const lower=Object.fromEntries(F.map(k=>[k.toLowerCase(),k]));
+ const H=rows[0].map(h=>lower[h.trim().toLowerCase().replace(/[^a-z]/g,'')]||null);
+ if(!H.includes('producer')){$('imMsg').textContent='The header needs a “producer” column.';return}
+ let n=0;for(const r of rows.slice(1)){const o={id:uid()+n,colour:'red',size:750,abv:13.5,qty:1,paidBasis:'inc',marketBasis:'ib'};
+  H.forEach((k,i)=>{if(!k)return;const v=(r[i]??'').trim();if(v==='')return;o[k]=NUM.includes(k)?+v.replace(/[£,]/g,''):v});
+  if(o.colour)o.colour=String(o.colour).toLowerCase().replace('é','e');
+  if(!o.producer)continue;saveB(o,true);n++}
+ persist();render();$('im').close();$('imText').value='';$('imFile').value='';toast(`Imported ${n} wines`);
+});
+$('bakBtn').onclick=backup;
+
+/* ---------- settings ---------- */
+$('setForm').addEventListener('submit',async e=>{e.preventDefault();
+ S.set={duty:+$('s-duty').value||30.62,vat:+$('s-vat').value||0,soon:+$('s-soon').value||0,stale:+$('s-stale').value||6};
+ document.activeElement?.blur();persist();render();toast('Settings saved');
+});
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const id=t.dataset.id,b=S.bottles.find(x=>x.id===id);
+ ({drink:()=>b&&openDr(b),edit:()=>b&&openEd(b),
+  undrink:()=>{const d=S.drunk.find(x=>x.id===id);if(!d)return;delD(id);toast('Removed from log',()=>saveD(d))},
+  clearSamples:()=>{const s=S.bottles.filter(x=>x.sample);s.forEach(x=>delB(x.id));toast(`Removed ${s.length} sample wines`,()=>s.forEach(x=>saveB(x)))},
+  backup,
+  csv:()=>giveFile(`Wine cellar ${today}.csv`,csvText(),'text/csv'),
+  restore:()=>{$('imMsg').textContent='';$('im').showModal()},
+  wipe:()=>{if(!confirm('Erase every wine and log entry on this device? Save a backup first if you may want them back.'))return;
+   const old={b:S.bottles,d:S.drunk};S.bottles=[];S.drunk=[];persist();render();toast('Erased',()=>{S.bottles=old.b;S.drunk=old.d;persist();render()})}
+ })[t.dataset.act]?.()});
+$('addBtn').onclick=()=>openEd(null);
+for(const id of['q','fc','fz','fs','so','done'])$(id).addEventListener('input',renderCellar);
+
+load();
+route();
+addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

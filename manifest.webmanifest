@@ -1,0 +1,14 @@
+{
+ "name": "Wine cellar",
+ "short_name": "Cellar",
+ "description": "Track wine bottles, drinking windows, locations and UK duty-paid values.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#5c0f26",
+ "theme_color": "#5c0f26",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+ ]
+}
