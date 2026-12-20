@@ -95,6 +95,24 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .chip.vv{background:#a8173a}.chip.ct{background:var(--ink);color:var(--bg)}
 .rate b{color:var(--ink);font-weight:600}
 .spot{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.cabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px;margin-bottom:24px}
+.cab{background:linear-gradient(160deg,#2e2a2b,#17141a);border-radius:16px;padding:14px 14px 18px;color:#eee;border:6px solid #3d3a3c;box-shadow:0 8px 24px #0003}
+.cab.steel{border-color:#b9bdc2}
+.cab h3{color:#fff;margin:0;font-size:20px}.cab .meta{color:#bbb}
+.zl{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#d9b45a;margin:12px 0 2px}
+.shelf{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;padding:7px 0 9px;border-bottom:4px solid #7b4a2a}
+.cab.steel .shelf{border-bottom-color:#8d9298}
+.shelf .sl{font-size:12px;color:#ccc;line-height:1.25}.shelf .sl b{color:#fff;font-size:13px}
+.shelf.over .sl{color:#ff9a9a}
+.slots{display:flex;flex-wrap:wrap;gap:3px}
+.slots i{width:15px;height:15px;border-radius:50%;border:1px solid #ffffff30;background:#ffffff0d;display:block}
+.slots i.b{border:2px solid #0006;box-shadow:inset 0 0 0 3px #0002;cursor:pointer}
+.shelf .who{grid-column:2;font-size:12px;color:#bbb;margin-top:2px}
+.scan{border:1px dashed var(--line);border-radius:12px;padding:10px;margin:0 0 12px}
+.scan img{max-width:120px;max-height:160px;border-radius:8px;float:right;margin-left:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:34px;padding:4px 10px;font-size:14px}
+.seg button.on{background:var(--claret2);color:#fff}
 .spot b{font-weight:600}
 dialog{border:0;border-radius:16px;padding:0;width:min(760px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#1a050c99}
@@ -173,7 +191,8 @@ a{color:var(--claret2)}
 
  <section data-v="locations">
   <h2>Where everything is</h2>
-  <p class="lede">One circle per bottle, coloured by style. Group by zone (cellar, fridge) and spot (rack, row, shelf).</p>
+  <p class="lede">Each circle is one bottle, coloured by style; empty circles are free space (capacities are approximate). Tap a bottle to edit it. To place a wine, edit it and set Zone to Climadiff or Caple and Spot to the shelf.</p>
+  <div class="cabs" id="cabs"></div>
   <div class="cards" id="locCards"></div>
  </section>
 
@@ -226,6 +245,7 @@ a{color:var(--claret2)}
 
 <dialog id="ed"><form id="edForm" method="dialog">
  <h2 id="edTitle" style="font-size:26px">Add wine</h2>
+ <div class="scan" id="scanWrap"><div class="row"><label class="btn" style="width:auto;margin:0">Scan label (photo)<input id="scanFile" type="file" accept="image/*" capture="environment" style="display:none"></label><span class="note" id="scanMsg" style="margin:0">Take a photo of the front label. It is read on this device; nothing is uploaded.</span></div><div id="scanBox"></div></div>
  <div class="grid">
   <label>Producer<input id="f-producer" required></label>
   <label class="span2">Wine / cuvée<input id="f-wine"></label>
@@ -239,8 +259,8 @@ a{color:var(--claret2)}
  <fieldset><legend>Drinking window and location</legend><div class="grid">
   <label>Drink from (year)<input id="f-from" type="number" step="1"></label>
   <label>Drink by (year)<input id="f-to" type="number" step="1"></label>
-  <label>Zone<input id="f-zone" list="zones" placeholder="Cellar, Wine fridge…"></label>
-  <label class="span2">Spot<input id="f-spot" placeholder="Rack A, row 3 · Shelf 2"></label>
+  <label>Zone<input id="f-zone" list="zones" placeholder="Climadiff, Caple…"></label>
+  <label class="span2">Spot<input id="f-spot" list="spots" placeholder="Shelf 2, Base…"></label>
  </div></fieldset>
  <fieldset><legend>Prices per bottle (£)</legend><div class="grid">
   <label>Paid<input id="f-paid" type="number" step="0.01" min="0"></label>
@@ -285,7 +305,7 @@ a{color:var(--claret2)}
  <div class="end"><button type="button" id="imCancel">Cancel</button><button class="pri" type="submit">Import</button></div>
 </form></dialog>
 
-<datalist id="zones"></datalist>
+<datalist id="zones"></datalist><datalist id="spots"></datalist>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
@@ -376,7 +396,7 @@ function render(){
  if(v==='mix')renderMix();
  if(v==='settings')renderSettings();
  const zs=[...new Set(S.bottles.map(b=>b.zone).filter(Boolean))].sort();
- $('zones').innerHTML=zs.map(z=>`<option value="${esc(z)}">`).join('');
+ $('zones').innerHTML=UNITS.map(u=>`<option value="${esc(u.zone)}">`).join('')+zs.map(z=>`<option value="${esc(z)}">`).join('');
  const cur=$('fz').value;
  $('fz').innerHTML='<option value="">All locations</option>'+zs.map(z=>`<option${z===cur?' selected':''}>${esc(z)}</option>`).join('');
 }
@@ -471,9 +491,33 @@ function renderTL(){
  L.map(b=>{const f=+b.from||+b.to,t=(+b.to||+b.from)+1;return `<div class="lab" title="${esc(full(b))}">${dot(b.colour)}${esc(full(b))} <span class="meta">×${+b.qty}</span></div>
  <div class="track"><div class="bar ${status(b)}" style="left:${pct(f)}%;width:${Math.max(1,pct(t)-pct(f))}%" title="${win(b)}"></div><div class="now" style="left:${nowX}%"></div></div>`}).join('')+'</div>';
 }
+const UNITS=[
+ {zone:'Climadiff',name:'Climadiff Millésime 250B',sub:'Single zone ageing cabinet · up to 248 bottles',groups:[{label:'',shelves:[
+  ['Shelf 1',13,'sliding · labels on show'],['Shelf 2',13,'sliding · labels on show'],['Shelf 3',13,'sliding · labels on show'],
+  ['Shelf 4',26,'sliding · head to tail'],['Shelf 5',26,'sliding · head to tail'],['Shelf 6',26,'sliding · head to tail'],['Base',131,'stacked']]}]},
+ {zone:'Caple',name:'Caple Wi6132',sub:'Under-counter · two temperature zones',steel:true,groups:[
+  {label:'Upper zone · whites and sparkling',shelves:[['Shelf 1',8,'sliding'],['Shelf 2',8,'sliding']]},
+  {label:'Lower zone · reds',shelves:[['Shelf 3',8,'sliding'],['Shelf 4',8,'sliding'],['Shelf 5',8,'sliding'],['Base',6,'stacked']]}]}];
+const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const unitOf=b=>UNITS.find(u=>nrm(b.zone).startsWith(nrm(u.zone)));
+const shelfOf=(u,b)=>{const sp=nrm(b.spot);for(const g of u.groups)for(const sh of g.shelves){const n=nrm(sh[0]);if(sp===n||sp.startsWith(n+' '))return sh[0]}return null};
+function cabHtml(u,L){
+ const by={},cap=u.groups.flatMap(g=>g.shelves).reduce((a,s)=>a+s[1],0),n=L.reduce((a,b)=>a+(+b.qty),0);
+ for(const b of L)(by[shelfOf(u,b)||'?']??=[]).push(b);
+ const row=(nm,c,note)=>{const W=(by[nm]||[]).sort(urg),q=W.reduce((a,b)=>a+(+b.qty),0);
+  const fill=W.flatMap(b=>Array(+b.qty).fill(`<i class="b" data-act="edit" data-id="${esc(b.id)}" style="background:${(CMAP[b.colour]||CMAP.red)[2]}" title="${esc(full(b))}"></i>`));
+  return `<div class="shelf${q>c?' over':''}"><div class="sl"><b>${esc(nm)}</b><br>${q}/${c}${note?' · '+esc(note):''}${q>c?'<br>over capacity':''}</div>
+  <div class="slots">${fill.join('')}${'<i></i>'.repeat(Math.max(0,c-q))}</div>${W.length?`<div class="who">${W.map(b=>esc(full(b))+' ×'+(+b.qty)).join(' · ')}</div>`:''}</div>`};
+ const odd=by['?']||[];
+ return `<div class="cab${u.steel?' steel':''}"><h3>${esc(u.name)}</h3><div class="meta">${esc(u.sub)} · ${n} of about ${cap} places used · ${money(L.reduce((a,b)=>a+(mktV(b)||0)*(+b.qty),0))}</div>
+ ${u.groups.map(g=>(g.label?`<div class="zl">${esc(g.label)}</div>`:'')+g.shelves.map(sh=>row(sh[0],sh[1],sh[2])).join('')).join('')}
+ ${odd.length?`<div class="zl">No shelf set</div><div class="who" style="font-size:13px">${odd.map(b=>`<span role="button" tabindex="0" data-act="edit" data-id="${esc(b.id)}" style="color:#fff;text-decoration:underline;cursor:pointer">${esc(full(b))} ×${+b.qty}</span>`).join(' · ')}</div>`:''}</div>`;
+}
+function fillSpots(){const u=UNITS.find(u=>nrm($('f-zone').value).startsWith(nrm(u.zone)));$('spots').innerHTML=u?u.groups.flatMap(g=>g.shelves).map(s=>`<option value="${esc(s[0])}">`).join(''):''}
 function renderLoc(){
  const L=live(),Z={};
- for(const b of L){const z=b.zone||'Unplaced';(Z[z]??={}),(Z[z][b.spot||'—']??=[]).push(b)}
+ $('cabs').innerHTML=UNITS.map(u=>cabHtml(u,L.filter(b=>unitOf(b)===u))).join('');
+ for(const b of L){if(unitOf(b))continue;const z=b.zone||'Unplaced';(Z[z]??={}),(Z[z][b.spot||'—']??=[]).push(b)}
  const zs=Object.keys(Z).sort();
  $('locCards').innerHTML=zs.length?zs.map(z=>{
   const all=Object.values(Z[z]).flat(),n=all.reduce((s,b)=>s+(+b.qty),0),v=all.reduce((s,b)=>s+(mktV(b)||0)*(+b.qty),0);
@@ -552,7 +596,7 @@ function openEd(b){
  S.editing=b?b.id:null;$('edTitle').textContent=b?'Edit wine':'Add wine';$('edDel').style.display=b?'':'none';
  const d={colour:'red',size:750,abv:13.5,qty:1,paidBasis:'inc',marketBasis:'ib',bought:today,...(b||{})};
  for(const k of F)$('f-'+k).value=d[k]??'';
- edCalc();$('ed').showModal();
+ edCalc();fillSpots();resetScan();$('ed').showModal();
 }
 function readEd(){const o={};for(const k of F){const v=$('f-'+k).value.trim();o[k]=NUM.includes(k)?(v===''?null:+v):v}return o}
 function edCalc(){
@@ -569,6 +613,40 @@ $('edForm').addEventListener('submit',e=>{e.preventDefault();
  saveB(b);$('ed').close();toast(old?'Saved':'Added '+full(b),old?()=>saveB(old):()=>delB(b.id));
 });
 $('edCancel').onclick=()=>$('ed').close();
+$('f-zone').addEventListener('input',fillSpots);
+// ---- Label scanning, on device (Tesseract.js, loaded only when first used)
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+let tessP=null,scanTarget='producer',scanLines=[];
+function loadTess(){return tessP??=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=TESS;sc.onload=()=>res(window.Tesseract);sc.onerror=()=>{tessP=null;rej(new Error('Could not load the label reader. Check the internet connection.'))};document.head.appendChild(sc)})}
+function resetScan(){$('scanBox').innerHTML='';$('scanFile').value='';$('scanMsg').textContent='Take a photo of the front label. It is read on this device; nothing is uploaded.'}
+async function prepImg(file){const url=URL.createObjectURL(file);const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
+ const k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+ const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(img,0,0,c.width,c.height);return {c,url}}
+$('scanFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
+ $('scanMsg').textContent='Reading the label… The first time, this downloads the reader (a few MB).';$('scanBox').innerHTML='';
+ try{const [{c,url},T]=await Promise.all([prepImg(file),loadTess()]);
+  const w=await T.createWorker('eng');const {data}=await w.recognize(c);await w.terminate();
+  const txt=data.text||'';const t=' '+nrm(txt)+' ';
+  scanLines=[...new Set(txt.split(/\n+/).map(l=>l.replace(/[^\p{L}\p{N}'’&.,\- ]+/gu,' ').replace(/\s+/g,' ').trim()).filter(l=>/\p{L}{3}/u.test(l)&&l.length<=60))];
+  const got=[];
+  const vm=txt.match(/\b(19[4-9]\d|20[0-4]\d)\b/);if(vm&&!$('f-vintage').value){$('f-vintage').value=vm[1];got.push('vintage '+vm[1])}
+  const am=txt.match(/\b(\d{1,2})[.,](\d)\s*%/)||txt.match(/\b(\d{2})\s*%\s*vol/i);if(am){const a=+(am[1]+'.'+(am[2]||0));if(a>=5&&a<=23){$('f-abv').value=a;got.push('ABV '+a+'%')}}
+  if(/\b(37[.,]5\s*cl|375\s*ml)\b/i.test(txt)){$('f-size').value='375';got.push('half bottle')}else if(/\b(150\s*cl|1[.,]5\s*l|1500\s*ml)\b/i.test(txt)){$('f-size').value='1500';got.push('magnum')}
+  const vin=vm?vm[1]:'';
+  const cand=S.bottles.map(b=>{const ws=nrm(b.producer+' '+b.wine).split(' ').filter(x=>x.length>2&&!['chateau','domaine','quinta','the','des','del','vineyards'].includes(x));
+   const hit=ws.filter(x=>t.includes(' '+x+' ')).length;return {b,sc:ws.length?hit/ws.length:0,hit}}).filter(o=>o.hit>=1&&o.sc>=.5&&(!vin||String(o.b.vintage)===vin)).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  $('scanMsg').textContent=got.length?'Filled in: '+got.join(', ')+'. Check them.':'Read the label. Tap the words below to fill in the fields.';
+  $('scanBox').innerHTML=`<img src="${url}" alt="">`+
+   (cand.length&&!S.editing?`<div style="margin-top:8px"><b>Already in your cellar?</b><div class="chips">${cand.map(o=>`<button type="button" class="pri" data-addone="${esc(o.b.id)}">+1 bottle of ${esc(full(o.b))}</button>`).join('')}</div></div>`:'')+
+   (scanLines.length?`<div style="margin-top:8px"><b>Tap text to put it in:</b> <span class="row seg" style="display:inline-flex;gap:4px">${['producer','wine','region','notes'].map(k=>`<button type="button" class="sm${k===scanTarget?' on':''}" data-tgt="${k}">${{producer:'Producer',wine:'Wine',region:'Region',notes:'Notes'}[k]}</button>`).join('')}</span>
+   <div class="chips">${scanLines.map((l,i)=>`<button type="button" data-line="${i}">${esc(l)}</button>`).join('')}</div></div>`:'<p class="note">No text could be read. Try again closer, straight on and in good light.</p>')+'<div style="clear:both"></div>';
+ }catch(err){$('scanMsg').textContent='Could not read the label: '+(err&&err.message||err)}
+});
+$('scanBox').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tgt){scanTarget=t.dataset.tgt;$('scanBox').querySelectorAll('[data-tgt]').forEach(x=>x.classList.toggle('on',x===t));return}
+ if(t.dataset.line!=null){const f=$('f-'+scanTarget),v=scanLines[+t.dataset.line];f.value=f.value?f.value+' '+v:v;t.disabled=true;edCalc();return}
+ if(t.dataset.addone){const b=S.bottles.find(x=>x.id===t.dataset.addone);if(!b)return;const old={...b};saveB({...b,qty:(+b.qty||0)+1});$('ed').close();toast('Added a bottle of '+full(b),()=>saveB(old))}
+});
 $('edDel').onclick=()=>{const old=S.bottles.find(b=>b.id===S.editing);if(!old)return;$('ed').close();delB(old.id);toast('Deleted '+full(old),()=>saveB(old))};
 
 /* ---------- drink ---------- */
@@ -620,7 +698,7 @@ $('bakBtn').onclick=backup;
 
 /* ---------- settings ---------- */
 $('setForm').addEventListener('submit',async e=>{e.preventDefault();
- S.set={duty:+$('s-duty').value||30.62,vat:+$('s-vat').value||0,soon:+$('s-soon').value||0,stale:+$('s-stale').value||6,modified:Date.now()};dirty('settings','main');
+ S.set={...S.set,duty:+$('s-duty').value||30.62,vat:+$('s-vat').value||0,soon:+$('s-soon').value||0,stale:+$('s-stale').value||6,modified:Date.now()};dirty('settings','main');
  document.activeElement?.blur();persist();render();toast('Settings saved');
 });
 
@@ -653,7 +731,7 @@ function renderSync(){
   :S.syncState==='syncing'?'Syncing…'
   :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
   :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
- $('syncInfo').textContent='(App version 8) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+ $('syncInfo').textContent='(App version 9) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
   :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.');
  $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';$('pwForm').style.display=on?'':'none';
 }
