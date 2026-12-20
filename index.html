@@ -399,6 +399,7 @@ function renderBanner(){
  let h='';
  const lb=parseD(S.lastBackup),age=lb?Math.floor((now-lb)/864e5):null;
  if(!S.storeOk)h=`<div class="banner"><span>This browser isn't letting the app save data, so changes will be lost when you close it. Use Save backup before closing.</span></div>`;
+ else if(!S.bottles.length&&sb&&!session)h=`<div class="banner"><span><b>Your cellar is empty on this device.</b> Sign in with the email and password you use on your other device and your wines will download.</span><button class="sm pri" type="button" data-act="gosync">Sign in</button></div>`;
  else if(!S.bottles.length)h=`<div class="banner"><span>Your cellar is empty on this device. Add a wine, or restore a backup file to bring your cellar over.</span><button class="sm" type="button" data-act="restore">Restore backup</button></div>`;
  else if(!session&&(age==null||age>30))h=`<div class="banner"><span>${age==null?'No backup saved from this device yet.':`Last backup was ${age} days ago.`} Data lives only on this device.</span><button class="sm" type="button" data-act="backup">Save backup</button></div>`;
  else if(S.bottles.some(b=>b.sample))h=`<div class="banner"><span>Some wines here are sample entries to show how it works.</span><button class="sm" type="button" data-act="clearSamples">Remove sample wines</button></div>`;
@@ -623,7 +624,7 @@ $('setForm').addEventListener('submit',async e=>{e.preventDefault();
 });
 
 /* ---------- clicks ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const id=t.dataset.id,b=S.bottles.find(x=>x.id===id);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;if(t.dataset.act==='gosync'){location.hash='settings';setTimeout(()=>{$('authForm').scrollIntoView({block:'center'});$('sb-email').focus()},150);return}const id=t.dataset.id,b=S.bottles.find(x=>x.id===id);
  ({drink:()=>b&&openDr(b),edit:()=>b&&openEd(b),
   undrink:()=>{const d=S.drunk.find(x=>x.id===id);if(!d)return;delD(id);toast('Removed from log',()=>saveD(d))},
   clearSamples:()=>{const s=S.bottles.filter(x=>x.sample);s.forEach(x=>delB(x.id));toast(`Removed ${s.length} sample wines`,()=>s.forEach(x=>saveB(x)))},
@@ -651,7 +652,7 @@ function renderSync(){
   :S.syncState==='syncing'?'Syncing…'
   :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
   :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
- $('syncInfo').textContent='(App version 6) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+ $('syncInfo').textContent='(App version 7) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
   :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.');
  $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';
 }
