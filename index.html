@@ -191,7 +191,7 @@ a{color:var(--claret2)}
 
  <section data-v="locations">
   <h2>Where everything is</h2>
-  <p class="lede">Each circle is one bottle, coloured by style; empty circles are free space (capacities are approximate). Tap a bottle to edit it. To place a wine, edit it and set Zone to Climadiff or Caple and Spot to the shelf.</p>
+  <p class="lede">Each circle is one bottle, coloured by style; empty circles are free space (capacities are approximate). Tap a bottle to edit it. To place a wine, use its <b>Move to…</b> menu below the cabinets. To move one that is already in a cabinet, tap it and change Zone and Spot.</p>
   <div class="cabs" id="cabs"></div>
   <div class="cards" id="locCards"></div>
  </section>
@@ -507,12 +507,15 @@ function cabHtml(u,L){
  const row=(nm,c,note)=>{const W=(by[nm]||[]).sort(urg),q=W.reduce((a,b)=>a+(+b.qty),0);
   const fill=W.flatMap(b=>Array(+b.qty).fill(`<i class="b" data-act="edit" data-id="${esc(b.id)}" style="background:${(CMAP[b.colour]||CMAP.red)[2]}" title="${esc(full(b))}"></i>`));
   return `<div class="shelf${q>c?' over':''}"><div class="sl"><b>${esc(nm)}</b><br>${q}/${c}${note?' · '+esc(note):''}${q>c?'<br>over capacity':''}</div>
-  <div class="slots">${fill.join('')}${'<i></i>'.repeat(Math.max(0,c-q))}</div>${W.length?`<div class="who">${W.map(b=>esc(full(b))+' ×'+(+b.qty)).join(' · ')}</div>`:''}</div>`};
+  <div class="slots">${fill.join('')}${'<i></i>'.repeat(Math.max(0,c-q))}</div>${W.length?`<div class="who">${W.map(b=>`<span role="button" tabindex="0" data-act="edit" data-id="${esc(b.id)}" style="cursor:pointer;text-decoration:underline dotted">${esc(full(b))} ×${+b.qty}</span>`).join(' · ')}</div>`:''}</div>`};
  const odd=by['?']||[];
  return `<div class="cab${u.steel?' steel':''}"><h3>${esc(u.name)}</h3><div class="meta">${esc(u.sub)} · ${n} of about ${cap} places used · ${money(L.reduce((a,b)=>a+(mktV(b)||0)*(+b.qty),0))}</div>
  ${u.groups.map(g=>(g.label?`<div class="zl">${esc(g.label)}</div>`:'')+g.shelves.map(sh=>row(sh[0],sh[1],sh[2])).join('')).join('')}
  ${odd.length?`<div class="zl">No shelf set</div><div class="who" style="font-size:13px">${odd.map(b=>`<span role="button" tabindex="0" data-act="edit" data-id="${esc(b.id)}" style="color:#fff;text-decoration:underline;cursor:pointer">${esc(full(b))} ×${+b.qty}</span>`).join(' · ')}</div>`:''}</div>`;
 }
+const placeSel=b=>`<select data-place="${esc(b.id)}" style="min-height:36px;font-size:14px;padding:4px 8px;margin-top:4px;width:auto;max-width:100%"><option value="">Move to…</option>${UNITS.map(u=>`<optgroup label="${esc(u.name)}">${u.groups.flatMap(g=>g.shelves).map(sh=>`<option value="${esc(u.zone)}|${esc(sh[0])}">${esc(u.zone)} · ${esc(sh[0])}</option>`).join('')}</optgroup>`).join('')}</select>`;
+document.addEventListener('change',e=>{const t=e.target.closest('[data-place]');if(!t||!t.value)return;const b=S.bottles.find(x=>x.id===t.dataset.place);if(!b)return;
+ const [zone,spot]=t.value.split('|'),old={...b};saveB({...b,zone,spot});toast(`Moved ${full(b)} to ${zone} · ${spot}`,()=>saveB(old))});
 function fillSpots(){const u=UNITS.find(u=>nrm($('f-zone').value).startsWith(nrm(u.zone)));$('spots').innerHTML=u?u.groups.flatMap(g=>g.shelves).map(s=>`<option value="${esc(s[0])}">`).join(''):''}
 function renderLoc(){
  const L=live(),Z={};
@@ -523,7 +526,7 @@ function renderLoc(){
   const all=Object.values(Z[z]).flat(),n=all.reduce((s,b)=>s+(+b.qty),0),v=all.reduce((s,b)=>s+(mktV(b)||0)*(+b.qty),0);
   return `<div class="card"><h3>${esc(z)}</h3><div class="meta">${n} bottles · ${money(v)}</div>
   <div class="rack">${all.flatMap(b=>Array(+b.qty).fill(`<i style="background:${(CMAP[b.colour]||CMAP.red)[2]}" title="${esc(full(b))}"></i>`)).join('')}</div>
-  ${Object.keys(Z[z]).sort().map(sp=>`<div class="spot"><b>${esc(sp)}</b><br>${Z[z][sp].sort(urg).map(b=>`${esc(full(b))} ×${+b.qty} <span class="pill s-${status(b)}" style="font-size:11px">${ST[status(b)]}</span>`).join('<br>')}</div>`).join('')}</div>`}).join('')
+  ${Object.keys(Z[z]).sort().map(sp=>`<div class="spot"><b>${esc(sp)}</b><br>${Z[z][sp].sort(urg).map(b=>`<div style="padding:3px 0">${esc(full(b))} ×${+b.qty} <span class="pill s-${status(b)}" style="font-size:11px">${ST[status(b)]}</span><br>${placeSel(b)}</div>`).join('')}</div>`).join('')}</div>`}).join('')
   :'<div class="empty">No bottles yet.</div>';
 }
 function renderDrunk(){
@@ -731,7 +734,7 @@ function renderSync(){
   :S.syncState==='syncing'?'Syncing…'
   :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
   :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
- $('syncInfo').textContent='(App version 10) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+ $('syncInfo').textContent='(App version 11) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
   :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.');
  $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';$('pwForm').style.display=on?'':'none';
 }
