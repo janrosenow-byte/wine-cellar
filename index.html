@@ -651,8 +651,8 @@ function renderSync(){
   :S.syncState==='syncing'?'Syncing…'
   :S.syncState==='error'?`<b>Sync paused</b> (${esc(navigator.onLine?S.syncErr:'offline')}). Changes are kept here and sync later.`
   :`Synced${S.meta.lastSync?' '+ago(S.meta.lastSync):''}${Object.keys(S.meta.dirty).length?` · ${Object.keys(S.meta.dirty).length} waiting`:''}`;
- $('syncInfo').textContent=!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
-  :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.';
+ $('syncInfo').textContent='(App version 6) '+(!SB_URL?'Sync is not set up in this copy of the app.':!sb?'Sync needs an internet connection the first time the app loads.'
+  :on?`Signed in as ${session.user.email}. Changes sync automatically.`:'Sign in to keep this device in sync with your other devices. The first time, choose Create account.');
  $('authForm').style.display=sb&&!on?'':'none';$('authOn').style.display=on?'':'none';
 }
 function schedulePush(){if(!session)return;clearTimeout(pushT);pushT=setTimeout(sync,1200)}
@@ -715,8 +715,9 @@ function initSync(){
  setInterval(()=>{if(!document.hidden)sync()},60000);
  setInterval(renderSync,30000);
  $('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authMsg').textContent='Signing in…';
-  const {error}=await sb.auth.signInWithPassword({email:$('sb-email').value.trim(),password:$('sb-pass').value});
-  $('sb-pass').value='';$('authMsg').textContent=error?error.message:'Signed in. Syncing your cellar…'});
+  try{const {error}=await Promise.race([sb.auth.signInWithPassword({email:$('sb-email').value.trim(),password:$('sb-pass').value}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('No answer from the sync server after 20 seconds. Check the internet connection.')),20000))]);
+  $('sb-pass').value='';$('authMsg').textContent=error?'Sign-in failed: '+error.message:'Signed in. Syncing your cellar…'}
+  catch(err){$('authMsg').textContent='Sign-in failed: '+(err&&err.message||err)}});
  $('sbSignup').onclick=async()=>{const email=$('sb-email').value.trim(),password=$('sb-pass').value;
   if(!email||password.length<8){$('authMsg').textContent='Enter your email and a password of at least 8 characters.';return}
   $('authMsg').textContent='Creating account…';
